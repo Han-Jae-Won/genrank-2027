@@ -13,8 +13,8 @@ export default async function Home() {
   const f = findingOf(cards);
   return (
     <>
-      <h1 className="mt-8 max-w-4xl text-balance text-3xl font-extrabold leading-tight sm:text-4xl">
-        {f ? <>AI가 더는 인용하지 않는 글 {n(f.alive + f.gone)}곳을 열어 보니, <span className="text-probe">{n(f.alive)}곳은 그대로 살아 있었습니다</span></> : "지난주까지 AI가 추천하던 브랜드, 이번 주엔 왜 없을까?"}
+      <h1 className="mt-8 max-w-4xl text-3xl font-extrabold leading-tight sm:text-4xl">
+        {f ? <>AI가 더는 인용하지 않는 글 {n(f.alive + f.gone)}곳을 열어 보니, <span className="text-probe sm:block">{n(f.alive)}곳은 그대로 살아 있었습니다</span></> : "지난주까지 AI가 추천하던 브랜드, 이번 주엔 왜 없을까?"}
       </h1>
       <p className="mt-3 max-w-2xl leading-7 text-sub">월요일 주간 보고 전에, 우리 브랜드가 빠진 AI 답변을 찾아 고칠 일인지 기다릴 일인지 가리세요.</p>
       {s ? (
