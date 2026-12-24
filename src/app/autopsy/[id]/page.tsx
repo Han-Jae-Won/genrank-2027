@@ -4,10 +4,10 @@ import { notFound } from "next/navigation";
 import { RankDecayChart } from "@/components/charts";
 import { CaseTitle } from "@/components/dashboard";
 import { DiffView } from "@/components/diff-view";
-import { Recovery } from "@/components/recovery";
+import { Recovery, RivalNote } from "@/components/recovery";
 import { Share } from "@/components/share";
 import { brandUrl, categoryUrl, moveText, questionUrl, rankText } from "@/lib/labels";
-import { allCases, caseById, toCard } from "@/lib/snapshots";
+import { allCases, caseById, editionOf, toCard } from "@/lib/snapshots";
 import { weekName } from "@/lib/week";
 
 export const dynamicParams = false;
@@ -24,19 +24,23 @@ export async function generateMetadata({ params }: PageProps<"/autopsy/[id]">): 
 export default async function AutopsyPage({ params }: PageProps<"/autopsy/[id]">) {
   const c = await caseById((await params).id);
   if (!c) notFound();
+  const { summary, checked } = await editionOf(c.currWeek), card = toCard(c, summary?.comeback);
   const main = c.witnesses.find((w) => w.ai === c.ai);
   const others = (await allCases()).filter((x) => x.id !== c.id && x.currWeek === c.currWeek && (x.categoryKey === c.categoryKey)).slice(0, 5);
   return (
     <article className="mt-4">
       <Link href="/" className="tap text-sm text-sub hover:text-ink">← 사건 목록</Link>
-      <div className="mt-2 max-w-3xl"><CaseTitle c={toCard(c)} as="h1" /></div>
+      <div className="mt-2 max-w-3xl"><CaseTitle c={card} as="h1" /></div>
       {c.later && (
         <p className="mt-4 max-w-3xl rounded-md bg-tray p-4 leading-7">
           <strong>재부검:</strong> {weekName(c.later.week)} 답변에서는 {c.later.rank === null ? "아직 돌아오지 않았습니다." : `${c.later.rank}위로 나옵니다.`}
         </p>
       )}
       <p className="mt-3 text-sm text-sub">측정 주: {c.prevWeek} → {c.currWeek}. 출처: GenRank.com</p>
-      <div className="mt-4"><Share id={c.id} title={`${c.brand} ${moveText(c)}: “${c.question}”`} /></div>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Link href={`/report/${c.id}`} className="tap rounded-md bg-probe px-5 font-semibold text-ground">월요일 보고 한 장</Link>
+        <Share id={c.id} title={`${c.brand} ${moveText(c)}: “${c.question}”`} />
+      </div>
 
       <div className="mt-10 grid gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-12">
@@ -58,6 +62,12 @@ export default async function AutopsyPage({ params }: PageProps<"/autopsy/[id]">
               </table>
             </div>
           </section>
+          {c.rival && (
+            <section>
+              <h2 className="panel-title">자리를 가져간 브랜드</h2>
+              <RivalNote rival={c.rival} className="mt-3" />
+            </section>
+          )}
           <section>
             <h2 className="panel-title">답변 원문</h2>
             <p className="mb-2 mt-1 text-sm leading-6 text-sub">같은 질문에 {c.ai}가 두 주에 한 답 전체입니다. 굵은 글씨 같은 서식만 뺐습니다.</p>
@@ -65,7 +75,7 @@ export default async function AutopsyPage({ params }: PageProps<"/autopsy/[id]">
           </section>
         </div>
         <aside className="min-w-0 space-y-8">
-          <Recovery item={c} />
+          <Recovery item={card} checkedOn={checked} />
           <section>
             <h3 className="panel-title">GenRank.com에서 이어 보기</h3>
             <ul className="mt-1 text-sm">
