@@ -6,6 +6,9 @@ import { mentions } from "./text.ts";
 const ENOUGH = 300;
 const DELETED = /(게시물|게시글|포스트|글|페이지|상품|문서)[^.\n]{0,16}(삭제|존재하지 않|찾을 수 없)|(삭제되었거나|존재하지 않는)[^.\n]{0,16}(게시물|게시글|포스트|글|페이지|상품|문서)|page not found|404 not found/i;
 
+/** 지워진 영상도 똑같이 200으로 답하는 곳 */
+const ALWAYS_OPEN = /(^|\.)(youtube\.com|youtu\.be)$/;
+
 /** 네이버 블로그는 PC 주소로 열면 빈 틀만 와서, 같은 글의 모바일 주소로 연다. */
 export function pageUrl(raw: string): string {
   const u = new URL(raw);
@@ -31,6 +34,7 @@ export function judge(page: Opened, brands: Record<string, string[]>): PageCheck
   const as = (state: PageState, named: Record<string, boolean> = {}): PageCheck => ({ state, status: page.status, named });
   if (page.status === 404 || page.status === 410) return as("gone");
   if (page.status !== 200 || page.html === null) return as("unknown");
+  if (ALWAYS_OPEN.test(new URL(page.landed).hostname)) return as("unknown");
   const deep = (u: string) => { const { pathname, search } = new URL(u); return pathname.replace(/\/+$/, "") + search !== ""; };
   if (deep(page.asked) && !deep(page.landed)) return as("unknown");
   const text = htmlText(page.html);

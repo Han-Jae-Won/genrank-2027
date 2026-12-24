@@ -118,7 +118,7 @@ describe("출처 생사 확인", () => {
   it("지워진 글과 확인할 수 없는 글을 가른다", () => {
     expect(judge(open({ status: 404 }), names).state).toBe("gone");
     expect(judge(open({ html: "<p>삭제되었거나 존재하지 않는 게시물입니다.</p>" }), names).state).toBe("gone");
-    for (const over of [{ status: 403 }, { status: 503 }, { html: null }, { html: "<div id=root></div>" }, { landed: "https://a.kr/" }]) expect(judge(open(over), names).state).toBe("unknown");
+    for (const over of [{ status: 403 }, { status: 503 }, { html: null }, { html: "<div id=root></div>" }, { landed: "https://a.kr/" }, { landed: "https://www.youtube.com/watch?v=1" }]) expect(judge(open(over), names).state).toBe("unknown");
   });
   it("네이버 블로그는 모바일 주소로 연다", () => {
     expect(pageUrl("https://blog.naver.com/abc/123?viewType=pc")).toBe("https://m.blog.naver.com/abc/123");

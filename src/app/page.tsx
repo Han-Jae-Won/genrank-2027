@@ -37,7 +37,7 @@ export default async function Home() {
           )}
           <p className="mb-5 mt-1 text-sm leading-6 text-sub">
             측정 주: {s.prevWeek} → {s.currWeek}. 질문 {s.questions}개, 답변 {n(s.answers)}쌍 비교. 같은 회사의 다른 제품이 남아 있으면 사라진 것으로 세지 않습니다. 사건 {n(s.found)}건 중 뚜렷한 {cases.length}건을 싣습니다.
-            {f && ` 그 사건들에서 빠진 인용 글 ${n(f.pages)}곳을 ${checked}에 열었고, ${n(f.unknown)}곳은 접속을 막거나 내용을 읽을 수 없어 셈에서 뺐습니다.`} 출처: GenRank.com
+            {f && ` 그 사건들에서 빠진 인용 글 ${n(f.pages)}곳을 ${checked}에 확인했고, ${n(f.unknown)}곳은 접속을 막거나 내용을 읽을 수 없어 셈에서 뺐습니다.`} 출처: GenRank.com
           </p>
           <Watch cases={cards} measured={measured} currWeek={s.currWeek} />
           <Dashboard cases={cards} checkedOn={checked} />
