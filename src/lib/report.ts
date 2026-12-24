@@ -19,7 +19,7 @@ export function reportOf(cases: CaseCard[], checkedOn: string | null): Report {
     events: cases.map((x) => `“${x.question}” ${x.ai}: ${moveText(x)}`),
     evidence,
     todo: stepsOf(c).map((s) => `[${PRIORITY[s.priority]}] ${s.name}: ${s.text}`),
-    source: `측정 주 ${c.prevWeek} → ${c.currWeek}.${checkedOn ? ` 글은 ${checkedOn}에 확인.` : ""} 예시 자료`,
+    source: `측정 주 ${c.prevWeek} → ${c.currWeek}.${checkedOn ? ` 글은 ${checkedOn}에 확인.` : ""} 예시 자료.`,
   };
 }
 
