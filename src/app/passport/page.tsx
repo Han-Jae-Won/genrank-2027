@@ -49,7 +49,7 @@ export default async function PassportPage() {
             <p className="mb-4 mt-1 text-sm leading-6 text-sub">많이 인용된 사이트 50곳의 인용 중 그 나라 사이트가 차지한 비중입니다. 북미는 나라 도메인을 거의 쓰지 않아, 한국과 일본, 다른 나라 도메인이 아닌 곳을 모두 현지로 셌습니다. 그래서 북미는 높게 나옵니다.</p>
             <MarketGapChart data={entries.map((e) => ({ title: e.titleKo, KR: pct(e.markets.KR.localDomainRatio), US: pct(e.markets.US.localDomainRatio), JP: pct(e.markets.JP.localDomainRatio) }))} />
           </section>
-          <p className="mt-8 max-w-3xl text-sm leading-6 text-sub">괴리도 계산: 1위가 서로 다른 나라 쌍의 비율에 50점, 상위 5곳이 겹치지 않는 비율에 50점을 줍니다. 나라마다 표기가 다른 같은 브랜드는 하나로 봅니다.</p>
+          <p className="mt-8 max-w-3xl text-sm leading-6 text-sub">괴리도 계산: 1위가 서로 다른 나라 쌍의 비율에 50점, 상위 5곳이 겹치지 않는 비율에 50점을 줍니다. 제품은 회사나 상표로 묶고, 나라마다 표기가 다른 같은 이름은 하나로 봅니다.</p>
         </>
       ) : <p className="mt-10 rounded-md bg-tray p-6 leading-7">세 나라의 자료를 아직 받지 못했습니다.</p>}
     </>

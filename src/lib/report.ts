@@ -14,7 +14,7 @@ export function reportOf(cases: CaseCard[], checkedOn: string | null): Report {
   if (c.addedCitations.length) evidence.push(`이번 주 새로 인용된 글 ${c.addedCitations.length}곳`);
   return {
     title: `${c.brand}, ${weekName(c.currWeek)} AI 추천 보고`,
-    verdict: CALL[c.verdict.call].name,
+    verdict: CALL[c.verdict.call],
     reasons: c.verdict.reasons,
     events: cases.map((x) => `“${x.question}” ${x.ai}: ${moveText(x)}`),
     evidence,

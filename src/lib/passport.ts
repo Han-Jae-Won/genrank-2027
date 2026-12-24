@@ -28,8 +28,11 @@ function market(code: MarketCode, week: string, rankings: RawRankings, citations
 }
 
 export type Aliases = Record<string, string>;
-/** 나라마다 이름 표기가 달라(삼성전자, Samsung) 같은 브랜드를 aliases로 묶는다. */
-export const brandKey = (name: string, aliases: Aliases) => aliases[name] ?? squash(name);
+/** 제품이 아니라 회사나 상표로 견준다. 이름의 첫 낱말을 쓰고, 나라마다 다른 표기(소니, Sony, ソニー)는 aliases로 묶는다. */
+export function brandKey(name: string, aliases: Aliases): string {
+  const word = squash(name.trim().split(/[\s(]+/)[0]);
+  return aliases[word] ?? word;
+}
 
 /** 1위가 다른 나라 쌍의 비율 50점 + 상위 5곳이 겹치지 않는 비율 50점 */
 export function gapScore(lists: string[][]): number {

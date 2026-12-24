@@ -5,9 +5,9 @@ import { findingOf } from "../src/lib/finding.ts";
 import { allowed, judge, type Opened, pageUrl } from "../src/lib/links.ts";
 import { stepsOf, verdictOf } from "../src/lib/prescribe.ts";
 import { gapScore, isLocal } from "../src/lib/passport.ts";
-import { excerpt, plain } from "../src/lib/text.ts";
+import { excerpt, plain, sameMaker } from "../src/lib/text.ts";
 import { weekLabel } from "../src/lib/week.ts";
-import type { Answer, Citation, PageState, WeekSnapshot } from "../src/types/genrank.ts";
+import type { Answer, Citation, Comeback, PageState, WeekSnapshot } from "../src/types/genrank.ts";
 
 const cite = (url: string, type: Citation["type"] = "other"): Citation => ({ url, domain: new URL(url).hostname, title: url, type });
 const answer = (names: string[], extra: Partial<Answer> = {}): Answer => ({
@@ -138,17 +138,27 @@ it("자리를 가져간 브랜드의 대목은 다음 브랜드 앞에서 멈춘
 
 describe("판정과 처방", () => {
   const page = (n: number, state: PageState, named = {}): Citation => ({ ...cite(`https://a.kr/${n}`), check: { state, status: 200, named } });
-  const item = { brand: "가나", brandSlug: "gana", lostBy: 1, steady: false, currRank: null, lostCitations: [], addedCitations: [], recoveryChecklist: [] };
-  it("신호 수로 가른다", () => {
-    expect(verdictOf(item).call).toBe("WAIT");
-    expect(verdictOf({ ...item, steady: true }).call).toBe("WATCH");
-    expect(verdictOf({ ...item, steady: true, lostBy: 3 }).call).toBe("FIX");
-    expect(verdictOf({ ...item, lostBy: 2, lostCitations: [page(1, "gone")] }).call).toBe("FIX");
+  const item = { brand: "가나", brandSlug: "gana", lostBy: 1, others: 0, steady: false, currRank: null, lostCitations: [], addedCitations: [], recoveryChecklist: [] };
+  it("아직 추천하는 다른 AI 수로 가른다", () => {
+    expect([0, 1, 2, 4].map((others) => verdictOf({ ...item, others }).call)).toEqual(["FIX", "WATCH", "WAIT", "WAIT"]);
+    expect(verdictOf({ ...item, currRank: 6 }).call).toBe("WATCH");
   });
   it("지난 기록이 적으면 돌아온 비율을 말하지 않는다", () => {
-    const past = (gone: number) => ({ alone: { gone, back: 4 }, together: { gone: 0, back: 0 } });
-    expect(verdictOf(item, past(9)).reasons.join()).not.toContain("돌아왔");
-    expect(verdictOf(item, past(12)).reasons.join()).toContain("12자리 중 4자리");
+    const past = (gone: number) => [{ gone, back: 3 }, { gone: 0, back: 0 }, { gone: 0, back: 0 }] satisfies Comeback;
+    expect(verdictOf(item, past(9)).reasons.join()).not.toContain("돌아온");
+    expect(verdictOf(item, past(12)).reasons.join()).toContain("12자리 중 이번 주에 돌아온 것은 3자리(25%)");
+  });
+  it("같은 회사의 다른 제품으로 바뀌면 사라졌다고 하지 않는다", () => {
+    expect(run(["하기스 순한 기저귀", "다라", "마바"], ["하기스 새 기저귀", "다라", "마바"]).cases).toEqual([]);
+    expect(sameMaker(["갤럭시 버즈 3 FE"], ["Galaxy Buds3 FE"])).toBe(true);
+    expect(sameMaker(["셀본 76cm"], ["브라이튼 - 셀본 28인치"])).toBe(true);
+    expect(sameMaker(["코베아"], ["스노우피크"])).toBe(false);
+  });
+  it("사라진 주에 다른 AI가 추천하던 수로 돌아온 비율을 나눈다", () => {
+    const [on, off] = [["가나", "다라", "마바"], ["사아", "다라", "마바"]];
+    const w = (date: string, a: string[], b: string[]) => week(date, [answer(a), answer(b, { ai: "AI-2" })]);
+    expect(deriveAutopsies([w("2026-12-06", on, on), w("2026-12-13", off, on), w("2026-12-20", on, on)]).summary?.comeback)
+      .toEqual([{ gone: 0, back: 0 }, { gone: 1, back: 1 }, { gone: 0, back: 0 }]);
   });
   it("글의 상태와 자리를 가져간 브랜드에 맞춰 할 일을 낸다", () => {
     const steps = stepsOf({

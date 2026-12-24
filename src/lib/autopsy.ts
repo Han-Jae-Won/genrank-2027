@@ -2,7 +2,7 @@ import type {
   Answer, AutopsyDetail, AutopsyEventType, AutopsyFile, Citation, Comeback, DomainType, EntityInfo, Later, RecoveryItem, Rival, WeekSnapshot,
 } from "../types/genrank.ts";
 import { missingFrom, withOfficial } from "./citations.ts";
-import { excerpt, mentions, squash } from "./text.ts";
+import { excerpt, mentions, sameMaker, squash } from "./text.ts";
 import { weekLabel } from "./week.ts";
 
 const MAX_CASES = 80;
@@ -38,15 +38,17 @@ export function eventOf(prev: number, curr: number | null): AutopsyEventType | n
 type Brand = Pick<EntityInfo, "id" | "name"> & { aliases?: string[] };
 const listed = (a: Answer | undefined) => (a && a.brands.length >= MIN_BRANDS ? a : undefined);
 
-/** 답에서 이 브랜드의 순위. 목록에는 없지만 글에 이름이 남아 있으면 undefined: 사라졌다고도 남았다고도 하지 않는다. */
+/** 답에서 이 브랜드의 순위. 목록에는 없지만 글에 이름이 남아 있거나 같은 회사의 다른 제품이 있으면 undefined: 사라졌다고도 남았다고도 하지 않는다. */
 function rankIn(a: Answer | undefined, brand: Brand): number | null | undefined {
   if (!listed(a)) return undefined;
   const names = [brand.name, ...(brand.aliases ?? [])];
   const keys = new Set(names.map(squash));
   const hit = a!.brands.find((b) => b.id === brand.id || keys.has(squash(b.name)));
   if (hit) return hit.rank;
-  return mentions(a!.text, names) ? undefined : null;
+  return mentions(a!.text, names) || a!.brands.some((b) => sameMaker(names, [b.name])) ? undefined : null;
 }
+
+const othersIn = (answers: Answer[], ai: string, brand: Brand) => answers.filter((a) => a.ai !== ai && typeof rankIn(a, brand) === "number").length;
 
 const major = (v: string) => v.split(".")[0];
 
@@ -57,7 +59,7 @@ export function deriveAutopsies(snapshots: WeekSnapshot[], entities: EntityInfo[
   const info = new Map(entities.map((e) => [e.id, e]));
   const weeks = snapshots.map((s) => s.week);
   let questions = 0, answers = 0, topSpots = 0, vanished = 0, steadySpots = 0, steadyVanished = 0, gone = 0, back = 0;
-  const comeback: Comeback = { alone: { gone: 0, back: 0 }, together: { gone: 0, back: 0 } };
+  const comeback: Comeback = [{ gone: 0, back: 0 }, { gone: 0, back: 0 }, { gone: 0, back: 0 }];
   const measured = new Set<string>();
   const all: AutopsyDetail[] = [];
 
@@ -69,19 +71,16 @@ export function deriveAutopsies(snapshots: WeekSnapshot[], entities: EntityInfo[
     const found = new Map<string, AutopsyDetail[]>();
     for (const a of [...last.answers, ...topic.answers]) for (const b of a.brands) measured.add(b.name);
 
-    const past = new Map<string, (number | null)[]>();
     for (const first of same.at(-3)?.answers ?? []) for (const b of listed(first)?.brands ?? []) {
-      if (b.rank > 5 || rankIn(last.answers.find((a) => a.ai === first.ai), b) !== null) continue;
-      const again = rankIn(topic.answers.find((a) => a.ai === first.ai), b);
+      const brand = { ...b, aliases: info.get(b.id)?.aliases };
+      if (b.rank > 5 || rankIn(last.answers.find((a) => a.ai === first.ai), brand) !== null) continue;
+      const again = rankIn(topic.answers.find((a) => a.ai === first.ai), brand);
       if (again === undefined) continue;
       gone++;
       if (again !== null) back++;
-      past.set(b.id, [...(past.get(b.id) ?? []), again]);
-    }
-    for (const ranks of past.values()) {
-      const group = ranks.length > 1 ? comeback.together : comeback.alone;
-      group.gone += ranks.length;
-      group.back += ranks.filter((r) => r !== null).length;
+      const past = comeback[Math.min(othersIn(last.answers, first.ai, brand), 2)];
+      past.gone++;
+      if (again !== null) past.back++;
     }
 
     for (const prev of last.answers) {
@@ -105,6 +104,9 @@ export function deriveAutopsies(snapshots: WeekSnapshot[], entities: EntityInfo[
         const taker = eventType === "DROPPED" ? undefined
           : curr!.brands.find((x) => x.rank === (eventType === "REPLACED" ? 1 : b.rank) && x.id !== b.id);
         const names = [b.name, ...(known?.aliases ?? [])];
+        // 1위가 같은 회사의 다른 제품으로 바뀐 것은 밀려난 것이 아니다.
+        const ours = taker && sameMaker(names, [taker.name, ...(info.get(taker.id)?.aliases ?? [])]);
+        if (ours && eventType === "REPLACED") continue;
         const site = known?.website ?? null;
         const lost = missingFrom(prev.citations, curr!.citations).map((c) => withOfficial(c, site));
         const about = (c: Citation) => Number(c.type === "official" || mentions(c.title, names));
@@ -114,8 +116,8 @@ export function deriveAutopsies(snapshots: WeekSnapshot[], entities: EntityInfo[
           brand: b.name, brandSlug: b.slug, topicId: topic.slug, question: topic.text,
           category: topic.category, categoryKey: topic.category, ai: prev.ai, eventType,
           prevWeek: before.week, currWeek: now.week, prevRank: b.rank, currRank: at,
-          ...(taker ? { rival: rivalOf(taker, curr!, info.get(taker.id)?.aliases ?? []) } : {}),
-          steady, lostBy: 1,
+          ...(taker && !ours ? { rival: rivalOf(taker, curr!, info.get(taker.id)?.aliases ?? []) } : {}),
+          steady, lostBy: 1, others: othersIn(topic.answers, prev.ai, brand),
           prevExcerpt: excerpt(prev.text, names),
           currExcerpt: excerpt(curr!.text, at !== null ? names : taker ? [taker.name] : []),
           weeks,

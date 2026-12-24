@@ -1,7 +1,7 @@
 /** 사건마다 고칠지 기다릴지와 할 일을 정한다. 같은 자료면 늘 같은 답이 나오도록 규칙만 쓴다. */
 import type { AutopsyCase, Citation, Comeback, Priority, Verdict } from "../types/genrank.ts";
 
-type Evidence = Pick<AutopsyCase, "brand" | "brandSlug" | "lostBy" | "steady" | "currRank" | "lostCitations" | "addedCitations" | "rival" | "recoveryChecklist">;
+type Evidence = Pick<AutopsyCase, "brand" | "brandSlug" | "lostBy" | "others" | "steady" | "currRank" | "lostCitations" | "addedCitations" | "rival" | "recoveryChecklist">;
 
 /** 이 수보다 적은 지난 기록으로는 돌아온 비율을 말하지 않는다. */
 export const MIN_PAST = 10;
@@ -21,18 +21,27 @@ export function lostPages(c: Pick<Evidence, "lostCitations" | "brandSlug">) {
 export const rivalOnly = (c: Pick<Evidence, "addedCitations" | "brandSlug" | "rival">) =>
   c.addedCitations.filter((p) => c.rival && p.check?.state === "alive" && p.check.named[c.rival.slug] && p.check.named[c.brandSlug] === false);
 
+/**
+ * 다른 AI가 아직 말하는 브랜드일수록 다음 주에 돌아온 비율이 높았다 (Comeback). 그래서 그 수로 가른다.
+ * 순위만 내려간 사건은 아직 답에 있으므로 한 주 더 본다.
+ */
 export function verdictOf(c: Evidence, comeback?: Comeback): Verdict {
-  const gone = lostPages(c).gone.length, together = c.lostBy > 1;
-  const reasons = [
-    together ? `AI ${c.lostBy}곳에서 함께 떨어졌습니다.` : "AI 한 곳에서만 떨어졌습니다.",
-    c.steady === true ? "두 주 이어서 5위 안에 있던 자리입니다." : c.steady === false ? "그 앞주에는 5위 안에 없던 이름입니다." : "그 앞주 기록이 없어 꾸준했는지는 모릅니다.",
-  ];
+  const reasons: string[] = [];
+  const group = Math.min(c.others, 2);
+  if (c.currRank !== null) reasons.push("순위는 내려갔지만 아직 이 AI의 답에 있습니다.");
+  else {
+    reasons.push(c.others ? `같은 질문에서 다른 AI ${c.others}곳은 아직 추천합니다.` : "같은 질문에서 이 브랜드를 추천하는 다른 AI가 없습니다.");
+    const past = comeback?.[group];
+    if (past && past.gone >= MIN_PAST) reasons.push(`지난주 ${GROUP[group]} 사라진 ${past.gone}자리 중 이번 주에 돌아온 것은 ${past.back}자리(${Math.round((past.back / past.gone) * 100)}%)입니다.`);
+  }
+  if (c.lostBy > 1) reasons.push(`이번 주 AI ${c.lostBy}곳에서 함께 떨어졌습니다.`);
+  if (c.steady === true) reasons.push("두 주 이어서 5위 안에 있던 자리입니다.");
+  if (c.steady === false) reasons.push("그 앞주에는 5위 안에 없던 이름입니다.");
+  const gone = lostPages(c).gone.length;
   if (gone) reasons.push(`인용됐던 글 ${gone}곳이 지워졌습니다.`);
-  const past = together ? comeback?.together : comeback?.alone;
-  if (c.currRank === null && past && past.gone >= MIN_PAST) reasons.push(`지난주에 ${together ? "여러 AI에서 함께" : "AI 한 곳에서만"} 사라졌던 ${past.gone}자리 중 ${past.back}자리가 이번 주에 돌아왔습니다.`);
-  const score = Number(together) + Number(c.steady === true) + Number(gone > 0);
-  return { call: score >= 2 ? "FIX" : score === 1 ? "WATCH" : "WAIT", reasons };
+  return { call: c.currRank !== null || group === 1 ? "WATCH" : group ? "WAIT" : "FIX", reasons };
 }
+const GROUP = ["이렇게 아무 AI도 추천하지 않게 되며", "이렇게 다른 AI 한 곳만 추천하는 채로", "이렇게 다른 AI 두 곳 이상이 추천하는 채로"];
 
 export interface Step { id: string; priority: Priority; name: string; text: string }
 

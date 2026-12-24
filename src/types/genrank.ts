@@ -57,8 +57,8 @@ export interface Rival { name: string; slug: string; aliases: string[]; excerpt:
 export type Call = "FIX" | "WATCH" | "WAIT";
 export interface Verdict { call: Call; reasons: string[] }
 interface Past { gone: number; back: number }
-/** 지난주에 사라진 자리가 이번 주에 돌아온 수. 한 AI에서만 사라진 것과 여러 AI에서 함께 사라진 것을 나눈다. */
-export interface Comeback { alone: Past; together: Past }
+/** 지난주에 사라진 자리가 이번 주에 돌아온 수. 사라진 주에 같은 질문에서 그 브랜드를 말한 다른 AI가 0곳, 1곳, 2곳 이상인 것으로 나눈다. */
+export type Comeback = [Past, Past, Past];
 /** 같은 질문에서 이 브랜드를 말한 적이 있는 AI 한 곳의 기록 */
 export interface Witness {
   ai: string;
@@ -84,6 +84,8 @@ export interface AutopsyCase {
   steady: boolean | null;
   /** 이번 주에 이 브랜드를 빼거나 크게 내린 AI 수 */
   lostBy: number;
+  /** 이번 주 같은 질문에서 이 브랜드를 아직 말하는 다른 AI 수 */
+  others: number;
   prevExcerpt: string;
   currExcerpt: string;
   weeks: string[];

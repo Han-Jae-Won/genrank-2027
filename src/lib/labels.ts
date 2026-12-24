@@ -7,10 +7,10 @@ export const EVENT: Record<AutopsyEventType, { name: string; rule: string }> = {
 };
 export const DOMAIN: Record<DomainType, string> = { official: "공식 사이트", news: "언론", blog: "블로그", community: "커뮤니티", other: "그 밖의 사이트" };
 export const PRIORITY: Record<Priority, string> = { HIGH: "먼저", MEDIUM: "다음", LOW: "나중" };
-export const CALL: Record<Call, { name: string; rule: string }> = {
-  FIX: { name: "고칠 때", rule: "신호 2개 이상" },
-  WATCH: { name: "한 주 더 보기", rule: "신호 1개" },
-  WAIT: { name: "기다려도 될 때", rule: "신호 없음" },
+export const CALL: Record<Call, string> = {
+  FIX: "고칠 때",
+  WATCH: "한 주 더 보기",
+  WAIT: "기다려도 될 때",
 };
 export const PAGE: Record<PageState, string> = { alive: "열림", gone: "지워짐", unknown: "확인 불가" };
 export const MARKET: Record<MarketCode, { name: string; path: string; color: string }> = {

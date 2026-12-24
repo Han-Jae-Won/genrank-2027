@@ -21,11 +21,11 @@ export function CaseTitle({ c, as: H = "h2" }: { c: CaseCard; as?: "h1" | "h2" }
         {c.rival && <> 이 질문에서 그 자리는 이제 <strong>{c.rival.name}</strong>입니다.</>}
       </p>
       <div className="mt-4 rounded-md bg-tray p-4">
-        <p className="font-bold">판정: <span className={c.verdict.call === "FIX" ? "text-gone" : "text-probe"}>{CALL[c.verdict.call].name}</span></p>
+        <p className="font-bold">판정: <span className={c.verdict.call === "FIX" ? "text-gone" : "text-probe"}>{CALL[c.verdict.call]}</span></p>
         <p className="mt-1 text-sm leading-6">{c.verdict.reasons.join(" ")}</p>
         <details className="text-sm text-sub">
           <summary className="tap cursor-pointer">판정 기준</summary>
-          <p className="leading-6">신호는 세 가지입니다. 여러 AI에서 함께 떨어짐, 두 주 이어서 5위 안, 인용됐던 글이 지워짐. 두 개 이상이면 “{CALL.FIX.name}”, 하나면 “{CALL.WATCH.name}”, 없으면 “{CALL.WAIT.name}”입니다. 견줄 수 있는 주가 아직 적으니 참고로만 쓰세요.</p>
+          <p className="leading-6">사라진 뒤에도 같은 질문에서 이 브랜드를 추천하는 다른 AI가 없으면 “{CALL.FIX}”, 한 곳이면 “{CALL.WATCH}”, 두 곳 이상이면 “{CALL.WAIT}”입니다. 다른 AI가 추천하고 있을수록 다음 주에 돌아온 비율이 높아서 이렇게 나눕니다. 순위만 내려간 사건은 “{CALL.WATCH}”로 둡니다. 견준 주가 아직 적으니 참고로만 쓰세요.</p>
         </details>
       </div>
     </div>
@@ -68,7 +68,7 @@ export function Dashboard({ cases, checkedOn }: { cases: CaseCard[]; checkedOn: 
                   <span className="font-semibold">{c.brand}</span>
                   <span className="shrink-0 text-sm text-gone">{moveText(c)}</span>
                 </span>
-                <span className="block text-sm text-sub">{EVENT[c.eventType].name}, {c.category}, {CALL[c.verdict.call].name}</span>
+                <span className="block text-sm text-sub">{EVENT[c.eventType].name}, {c.category}, {CALL[c.verdict.call]}</span>
               </Link>
             </li>
           ))}
