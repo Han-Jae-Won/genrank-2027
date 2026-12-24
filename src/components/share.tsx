@@ -26,7 +26,7 @@ export function Share({ id, title }: { id: string; title: string }) {
   }
   async function copy() {
     try {
-      await navigator.clipboard.writeText(`${title}\n${url()}\n출처: GenRank.com`);
+      await navigator.clipboard.writeText(`${title}\n${url()}\n예시 자료`);
       setNote("링크를 복사했습니다.");
     } catch {
       setNote("복사하지 못했습니다. 주소창의 주소를 써 주세요.");

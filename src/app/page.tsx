@@ -20,7 +20,7 @@ export default async function Home() {
             {s.gone > 0 && <> 그 앞주에 사라졌던 {s.gone.toLocaleString()}자리 중 이번 주에 돌아온 것은 {s.back.toLocaleString()}자리입니다.</>}
           </p>
           <p className="mb-5 mt-1 text-sm leading-6 text-sub">
-            측정 주: {s.prevWeek} → {s.currWeek}. 질문 {s.questions}개, 답변 {s.answers}쌍 비교. 사건 {s.found}건 중 뚜렷한 {cases.length}건을 싣습니다. 출처: GenRank.com
+            측정 주: {s.prevWeek} → {s.currWeek}. 질문 {s.questions}개, 답변 {s.answers}쌍 비교. 사건 {s.found}건 중 뚜렷한 {cases.length}건을 싣습니다. 예시 자료
           </p>
           <Watch cases={cards} measured={measured} currWeek={s.currWeek} />
           <Dashboard cases={cards} />

@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/autopsy/[id]">): 
   const c = await caseById((await params).id);
   if (!c) return {};
   const title = `${c.brand} ${moveText(c)}: ${c.question}`;
-  const description = `${c.ai}의 ${weekName(c.prevWeek)}과 ${weekName(c.currWeek)} 답변을 맞대어 봤습니다. 사라진 인용 출처 ${c.lostCitations.length}곳. 출처: GenRank.com`;
+  const description = `${c.ai}의 ${weekName(c.prevWeek)}과 ${weekName(c.currWeek)} 답변을 맞대어 봤습니다. 사라진 인용 출처 ${c.lostCitations.length}곳. 예시 자료`;
   return { title, description, alternates: { canonical: `/autopsy/${c.id}` }, openGraph: { title, description, images: [`/card/${c.id}`] } };
 }
 
@@ -35,7 +35,7 @@ export default async function AutopsyPage({ params }: PageProps<"/autopsy/[id]">
           <strong>재부검:</strong> {weekName(c.later.week)} 답변에서는 {c.later.rank === null ? "아직 돌아오지 않았습니다." : `${c.later.rank}위로 나옵니다.`}
         </p>
       )}
-      <p className="mt-3 text-sm text-sub">측정 주: {c.prevWeek} → {c.currWeek}. 출처: GenRank.com</p>
+      <p className="mt-3 text-sm text-sub">측정 주: {c.prevWeek} → {c.currWeek}. 예시 자료</p>
       <div className="mt-4"><Share id={c.id} title={`${c.brand} ${moveText(c)}: “${c.question}”`} /></div>
 
       <div className="mt-10 grid gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1fr)_20rem]">

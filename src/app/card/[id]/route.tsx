@@ -30,7 +30,7 @@ export async function GET(_: Request, { params }: RouteContext<"/card/[id]">) {
         <div style={{ marginTop: 24, fontSize: 34, lineHeight: 1.4 }}>{line}</div>
         {c && c.lostCitations.length > 0 && <div style={{ marginTop: 8, fontSize: 30, color: "#a3afbd" }}>{`함께 사라진 인용 출처 ${c.lostCitations.length}곳`}</div>}
       </div>
-      <div style={{ display: "flex", justifyContent: "space-between", borderTop: "2px solid #29313b", paddingTop: 24, fontSize: 28, color: "#a3afbd" }}><span>{foot}</span><span style={{ color: "#67d6ea" }}>출처: GenRank.com</span></div>
+      <div style={{ display: "flex", justifyContent: "space-between", borderTop: "2px solid #29313b", paddingTop: 24, fontSize: 28, color: "#a3afbd" }}><span>{foot}</span><span style={{ color: "#67d6ea" }}>예시 자료 (실제 측정 아님)</span></div>
     </div>,
     { width: 1200, height: 630, fonts: [{ name: "Pretendard", data: medium, weight: 500 }, { name: "Pretendard", data: bold, weight: 700 }] },
   );

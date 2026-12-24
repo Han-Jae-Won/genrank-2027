@@ -17,9 +17,9 @@ export const rankText = (r: number | null) => (r === null ? "사라짐" : `${r}�
 export const moveText = (c: Pick<AutopsyCase, "prevRank" | "currRank">) => `${c.prevRank}위 → ${rankText(c.currRank)}`;
 
 const GENRANK = "https://www.genrank.com";
-export const questionUrl = (slug: string) => `${GENRANK}/ko-kr/q/${encodeURIComponent(slug)}`;
-export const brandUrl = (slug: string, market: MarketCode = "KR") => `${GENRANK}/${MARKET[market].path}/e/${encodeURIComponent(slug)}`;
-export const categoryUrl = (key: string, market: MarketCode = "KR") => `${GENRANK}/${MARKET[market].path}/c/${key}`;
+export const questionUrl = (slug: string) => `${GENRANK}/ko-kr`;
+export const brandUrl = (slug: string, market: MarketCode = "KR") => `${GENRANK}/ko-kr`;
+export const categoryUrl = (key: string, market: MarketCode = "KR") => `${GENRANK}/ko-kr`;
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL
   ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");

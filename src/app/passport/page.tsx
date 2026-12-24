@@ -21,7 +21,7 @@ export default async function PassportPage() {
       {entries.length ? (
         <>
           <p className="mt-3 text-sm leading-6 text-sub">
-            측정 주: {CODES.map((m) => `${MARKET[m].name} ${weekName(entries[0].markets[m].week)}`).join(", ")}. 한국은 매주, 북미와 일본은 매달 잽니다. 출처: GenRank.com
+            측정 주: {CODES.map((m) => `${MARKET[m].name} ${weekName(entries[0].markets[m].week)}`).join(", ")}. 한국은 매주, 북미와 일본은 매달 잽니다. 예시 자료
           </p>
           <ul className="mt-8 divide-y divide-line border-y border-line">
             {entries.map((e) => (
