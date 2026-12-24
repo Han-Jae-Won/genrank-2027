@@ -1,0 +1,14 @@
+[
+  { "topicId": "skincare", "key": "products-beauty-skincare", "ko": "스킨케어", "en": "Skincare", "ja": "スキンケア" },
+  { "topicId": "diapering", "key": "products-baby-diapering", "ko": "기저귀 및 물티슈", "en": "Diapers & Wipes", "ja": "おむつ・おしりふき" },
+  { "topicId": "coffee", "key": "products-food-coffee", "ko": "커피", "en": "Coffee", "ja": "コーヒー" },
+  { "topicId": "dog-food", "key": "products-pets-dog-food", "ko": "강아지 사료 및 간식", "en": "Dog Food & Treats", "ja": "ドッグフード・犬用おやつ" },
+  { "topicId": "mattresses", "key": "products-home-mattresses", "ko": "매트리스", "en": "Mattresses", "ja": "マットレス" },
+  { "topicId": "vitamins", "key": "products-health-vitamins", "ko": "비타민 및 영양제", "en": "Vitamins & Supplements", "ja": "サプリメント・ビタミン剤" },
+  { "topicId": "luggage", "key": "products-fashion-luggage", "ko": "캐리어 및 여행가방", "en": "Luggage & Travel Bags", "ja": "スーツケース・旅行かばん" },
+  { "topicId": "camping", "key": "products-sports-camping", "ko": "캠핑 및 등산 장비", "en": "Camping & Hiking Gear", "ja": "キャンプ・登山用品" },
+  { "topicId": "coffee-machines", "key": "products-home-coffee-machines", "ko": "커피머신", "en": "Coffee & Espresso Machines", "ja": "コーヒーメーカー・エスプレッソマシン" },
+  { "topicId": "audio", "key": "products-electronics-audio", "ko": "오디오 및 헤드폰", "en": "Audio & Headphones", "ja": "イヤホン・ヘッドホン" },
+  { "topicId": "airlines", "key": "services-travel-airlines", "ko": "항공사", "en": "Airlines", "ja": "航空会社" },
+  { "topicId": "note-apps", "key": "software-productivity-notes", "ko": "메모 및 노트 앱", "en": "Note-Taking Apps", "ja": "メモ・ノートアプリ" }
+]

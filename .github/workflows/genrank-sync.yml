@@ -1,0 +1,41 @@
+name: GenRank Snapshot Sync
+
+on:
+  schedule:
+    - cron: "0 3 * * 1" # 매주 월요일 12:00 KST
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: "수집할 주차 (예: 2026-W51, 비우면 새로 끝난 주)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency: genrank-sync
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run sync
+        env:
+          GENRANK_API_BASE_URL: ${{ secrets.GENRANK_API_BASE_URL }}
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+          EDITION_OVERRIDE: ${{ inputs.edition }}
+      - run: npm test
+      - name: Commit updated snapshots
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --staged --quiet || git commit -m "chore(data): sync GenRank snapshots"
+          git push

@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ground: #0b0d10;
+  --color-tray: #12161b;
+  --color-line: #29313b;
+  --color-ink: #e8edf2;
+  --color-sub: #a3afbd;
+  --color-probe: #67d6ea;
+  --color-gone: #ff9d9d;
+  --color-gone-bg: #3a171b;
+  --color-new: #8fe0b0;
+  --color-new-bg: #11301f;
+  --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+
+@layer base {
+  html { background: var(--color-ground); color-scheme: dark; }
+  body { background: var(--color-ground); color: var(--color-ink); word-break: keep-all; overflow-wrap: anywhere; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-probe); outline-offset: 2px; }
+}
+
+@utility tap { @apply inline-flex min-h-11 items-center; }
+@utility panel-title { @apply text-base font-bold text-ink; }
+@utility link { @apply text-probe underline decoration-probe/40 underline-offset-4 hover:decoration-probe; }

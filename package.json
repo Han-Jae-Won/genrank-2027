@@ -1,0 +1,44 @@
+{
+  "name": "genrank-2027",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "fetch": "node scripts/fetch-genrank.ts",
+    "normalize": "node scripts/normalize.ts",
+    "entities": "node scripts/fetch-entities.ts",
+    "derive": "node scripts/derive-autopsies.ts && node scripts/derive-passports.ts",
+    "sync": "npm run fetch && npm run normalize && npm run entities && npm run derive"
+  },
+  "dependencies": {
+    "diff-match-patch": "^1.0.5",
+    "next": "16.5.3",
+    "pretendard": "^1.3.9",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "^3",
+    "server-only": "^0.0.1",
+    "zustand": "^5"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/diff-match-patch": "^1.0.36",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "type": "module"
+}
