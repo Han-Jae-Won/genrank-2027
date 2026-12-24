@@ -132,6 +132,10 @@ describe("출처 생사 확인", () => {
   });
 });
 
+it("자리를 가져간 브랜드의 대목은 다음 브랜드 앞에서 멈춘다", () => {
+  expect(excerpt("1. 가나\n순합니다\n2. 다라\n쌉니다", ["가나"], 200, ["다라"])).toBe("1. 가나\n순합니다");
+});
+
 describe("판정과 처방", () => {
   const page = (n: number, state: PageState, named = {}): Citation => ({ ...cite(`https://a.kr/${n}`), check: { state, status: 200, named } });
   const item = { brand: "가나", brandSlug: "gana", lostBy: 1, steady: false, currRank: null, lostCitations: [], addedCitations: [], recoveryChecklist: [] };

@@ -86,8 +86,10 @@ export function Dashboard({ cases, checkedOn }: { cases: CaseCard[]; checkedOn: 
             <CaseTitle c={active} />
             {active.rival && <RivalNote rival={active.rival} className="mt-5" />}
             <div className="mt-5"><DiffView key={active.id} before={active.prevExcerpt} after={active.currExcerpt} prevWeek={active.prevWeek} currWeek={active.currWeek} /></div>
-            <Link href={`/autopsy/${active.id}`} className="tap mt-4 rounded-md bg-probe px-5 font-semibold text-ground">답변 전체와 주별 기록 보기</Link>
-            <Link href={`/report/${active.id}`} className="tap ml-3 mt-4 rounded-md border border-line px-5 font-semibold hover:bg-tray">월요일 보고 한 장</Link>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link href={`/autopsy/${active.id}`} className="tap rounded-md bg-probe px-5 font-semibold text-ground">답변 전체와 주별 기록 보기</Link>
+              <Link href={`/report/${active.id}`} className="tap rounded-md border border-line px-5 font-semibold hover:bg-tray">월요일 보고 한 장</Link>
+            </div>
           </section>
           <aside aria-label="처방" className="min-w-0 lg:col-start-2 xl:col-start-3"><Recovery item={active} checkedOn={checkedOn} /></aside>
         </>

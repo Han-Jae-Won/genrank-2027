@@ -144,7 +144,7 @@ export function deriveAutopsies(snapshots: WeekSnapshot[], entities: EntityInfo[
 }
 
 const rivalOf = (b: Answer["brands"][number], a: Answer, aliases: string[]): Rival =>
-  ({ name: b.name, slug: b.slug, aliases, excerpt: excerpt(a.text, [b.name, ...aliases], 200) });
+  ({ name: b.name, slug: b.slug, aliases, excerpt: excerpt(a.text, [b.name, ...aliases], 200, a.brands.filter((x) => x.id !== b.id).map((x) => x.name)) });
 
 /** 지난 사건의 브랜드를 가장 새 주의 같은 질문, 같은 AI의 답에서 다시 찾는다. */
 export function laterOf(c: AutopsyDetail, newest: WeekSnapshot, entities: EntityInfo[] = []): Later | undefined {

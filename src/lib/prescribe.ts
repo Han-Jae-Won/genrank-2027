@@ -47,7 +47,7 @@ export function stepsOf(c: Evidence): Step[] {
     add("gone", gone.length, "HIGH", "지워진 글", own ? `${own}곳은 우리 공식 사이트입니다. 같은 주소로 되살리거나 새 주소로 넘기세요.` : "같은 내용을 대신할 글이 있는지 찾고, 없으면 새로 마련하세요.");
     add("unnamed", unnamed.length, "MEDIUM", "살아 있지만 우리 이름이 없는 글", `고칠 수 있는 글이면 ${c.brand} 이야기를 넣어 달라고 부탁하세요. 그림 속 이름은 읽지 못합니다.`);
     add("unknown", unknown.length + unchecked.length, "MEDIUM", "열어 보지 못한 글", "자동 접속을 막은 곳입니다. 직접 열어 글이 남아 있는지 보세요.");
-    add("named", named.length, "LOW", "살아 있고 우리 이름도 있는 글", "글은 그대로이고 이번 주 인용만 빠졌습니다. 고칠 것이 없으니 다음 주 답변을 보세요.");
+    add("named", named.length, "LOW", "살아 있고 우리 이름도 있는 글", "글은 그대로이고 이번 주 인용만 빠졌습니다. 글은 손대지 말고, 답변 문장이 어떻게 달라졌는지 보세요.");
   }
   if (c.rival && only.length) {
     steps.push({ id: "rival", priority: "HIGH", name: `${c.rival.name}만 나오는 새 글 ${only.length}곳`, text: `이번 주 AI가 새로 인용한 글입니다. ${c.brand} 이야기도 넣을 수 있는 곳인지 먼저 확인하세요.` });
