@@ -3,6 +3,7 @@
 import { Bar, BarChart, CartesianGrid, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { MARKET } from "@/lib/labels";
 import { weekName } from "@/lib/week";
+import type { Rank } from "@/types/genrank";
 
 const tick = { fill: "#a3afbd", fontSize: 13 };
 const tooltip = {
@@ -11,11 +12,11 @@ const tooltip = {
 };
 
 /** 순위 곡선. 답에 없던 주는 선을 끊는다. */
-export function RankDecayChart({ weeks, ranks, ai }: { weeks: string[]; ranks: (number | null | undefined)[]; ai: string }) {
-  const data = weeks.map((w, i) => ({ week: weekName(w).replace(" 주", ""), rank: ranks[i] ?? null }));
-  const max = Math.max(5, ...ranks.map((r) => r ?? 0));
+export function RankDecayChart({ weeks, ranks, ai }: { weeks: string[]; ranks: Rank[]; ai: string }) {
+  const data = weeks.map((w, i) => ({ week: weekName(w).replace(" 주", ""), rank: typeof ranks[i] === "number" ? ranks[i] : null }));
+  const max = Math.max(5, ...ranks.map((r) => (typeof r === "number" ? r : 0)));
   return (
-    <div className="h-56" role="img" aria-label={`${ai} 순위: ${data.map((d) => `${d.week} ${d.rank ? `${d.rank}위` : "없음"}`).join(", ")}`}>
+    <div className="h-56" role="img" aria-label={`${ai} 순위: ${data.map((d) => `${d.week} ${d.rank ? `${d.rank}위` : "순위 없음"}`).join(", ")}`}>
       <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 600, height: 224 }}>
         <LineChart data={data} margin={{ top: 24, right: 28, bottom: 4, left: 0 }}>
           <CartesianGrid stroke="#29313b" vertical={false} />
@@ -47,7 +48,7 @@ export function MarketGapChart({ data }: { data: { title: string; KR: number; US
             <Tooltip {...tooltip} cursor={{ fill: "#12161b" }} formatter={(v) => `${v}%`} />
             {(["KR", "US", "JP"] as const).map((m) => (
               <Bar key={m} dataKey={m} name={MARKET[m].name} fill={MARKET[m].color} radius={[0, 4, 4, 0]} isAnimationActive={false}>
-                <LabelList dataKey={m} position="right" fill="#a3afbd" fontSize={12} formatter={(v) => `${v}%`} />
+                <LabelList dataKey={m} position="right" fill="#a3afbd" fontSize={13} formatter={(v) => `${v}%`} />
               </Bar>
             ))}
           </BarChart>

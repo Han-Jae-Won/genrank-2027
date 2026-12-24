@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { CALL, EVENT, moveText, questionUrl } from "@/lib/labels";
+import { useLoad } from "@/lib/load";
 import { squash } from "@/lib/text";
-import type { CaseCard } from "@/types/genrank";
+import type { CaseCard, CaseRow } from "@/types/genrank";
 import { type EventFilter, useGenRankStore } from "@/stores/useGenRankStore";
 import { DiffView } from "./diff-view";
+import { LoadNote } from "./load-note";
 import { Recovery, RivalNote } from "./recovery";
+import { Sources } from "./sources";
 
 const FILTERS: [EventFilter, string][] = [["ALL", "전체"], ["EXTINCT", "소멸"], ["REPLACED", "1위 교체"], ["DROPPED", "급락"]];
 
@@ -32,46 +35,57 @@ export function CaseTitle({ c, as: H = "h2" }: { c: CaseCard; as?: "h1" | "h2" }
   );
 }
 
-export function Dashboard({ cases, checkedOn }: { cases: CaseCard[]; checkedOn: string | null }) {
+function Row({ c, active, pick }: { c: CaseRow; active: boolean; pick: (id: string) => void }) {
+  return (
+    <li className={active ? "lg:bg-tray" : ""}>
+      <Link href={`/autopsy/${c.id}`} aria-current={active || undefined}
+        onClick={(e) => {
+          // 넓은 화면에서는 그 자리에서 바꾸고, 휴대폰에서는 사건 페이지로 간다.
+          if (e.metaKey || e.ctrlKey || e.shiftKey || !matchMedia("(min-width: 64rem)").matches) return;
+          e.preventDefault();
+          pick(c.id);
+        }}
+        className="block px-2 pt-3 hover:bg-tray">
+        <span className="flex items-baseline justify-between gap-3">
+          {c.currRank === null ? <del className="font-semibold decoration-gone decoration-2">{c.brand}</del> : <span className="font-semibold">{c.brand}</span>}
+          <span className="shrink-0 text-sm text-gone">{moveText(c)}</span>
+        </span>
+        <span className="mt-0.5 block text-sm leading-6 text-ink">{c.question}</span>
+        <span className="block text-sm leading-6 text-sub">{c.ai}, {CALL[c.verdict]}</span>
+      </Link>
+      <Sources className="px-2" question={c.topicId} brand={{ slug: c.brandSlug, name: c.brand }} category={{ key: c.categoryKey, name: c.category }} />
+    </li>
+  );
+}
+
+const FIRST = 8;
+
+export function Dashboard({ rows, first, checkedOn }: { rows: CaseRow[]; first: CaseCard; checkedOn: string | null }) {
   const { eventFilter, setEventFilter, query, setQuery, selectedAutopsyId, selectAutopsy } = useGenRankStore();
+  const [all, setAll] = useState(false);
   const shown = useMemo(() => {
     const q = squash(query);
-    return cases.filter((c) => (eventFilter === "ALL" || c.eventType === eventFilter) && (!q || squash(c.brand + c.category + c.question).includes(q)));
-  }, [cases, eventFilter, query]);
-  const active = shown.find((c) => c.id === selectedAutopsyId) ?? shown[0];
+    return rows.filter((c) => (eventFilter === "ALL" || c.eventType === eventFilter) && (!q || squash(c.brand + c.category + c.question).includes(q)));
+  }, [rows, eventFilter, query]);
+  const id = (shown.find((c) => c.id === selectedAutopsyId) ?? shown[0])?.id;
+  const [load, retry] = useLoad<{ card: CaseCard }>(id && id !== first.id ? `/data/case/${id}` : null);
+  const active = id === first.id ? first : load.state === "done" ? load.data.card : null;
 
   return (
-    <div className="mt-6 grid gap-x-8 gap-y-10 lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)_20rem]">
+    <div className="mt-4 grid gap-x-8 gap-y-10 lg:grid-cols-[19rem_minmax(0,1fr)] xl:grid-cols-[20rem_minmax(0,1fr)_20rem]">
       <section aria-label="사건 목록" className="min-w-0 lg:row-span-2 xl:row-span-1">
         <div role="group" aria-label="사건 종류" className="-mx-1 flex flex-wrap">
           {FILTERS.map(([value, name]) => (
             <button key={value} type="button" aria-pressed={eventFilter === value} onClick={() => setEventFilter(value)} title={value === "ALL" ? undefined : EVENT[value].rule}
               className="tap px-2.5 text-sm text-sub aria-pressed:font-bold aria-pressed:text-probe aria-pressed:underline aria-pressed:underline-offset-8">
-              {name} {value === "ALL" ? cases.length : cases.filter((c) => c.eventType === value).length}
+              {name} {value === "ALL" ? rows.length : rows.filter((c) => c.eventType === value).length}
             </button>
           ))}
         </div>
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="브랜드, 분야로 좁히기" aria-label="사건 찾기"
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="분야, 질문으로 좁히기" aria-label="사건 좁히기"
           className="mt-1 h-11 w-full rounded-md border border-line bg-tray px-3 text-base placeholder:text-sub" />
-        <ul className="mt-3 max-h-[26rem] divide-y divide-line overflow-y-auto border-y border-line lg:max-h-[70rem]">
-          {shown.map((c) => (
-            <li key={c.id}>
-              <Link href={`/autopsy/${c.id}`} aria-current={active?.id === c.id || undefined}
-                onClick={(e) => {
-                  // 넓은 화면에서는 그 자리에서 바꾸고, 휴대폰에서는 사건 페이지로 간다.
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || !matchMedia("(min-width: 64rem)").matches) return;
-                  e.preventDefault();
-                  selectAutopsy(c.id);
-                }}
-                className="block px-2 py-3 hover:bg-tray lg:aria-[current]:bg-tray">
-                <span className="flex items-baseline justify-between gap-3">
-                  <span className="font-semibold">{c.brand}</span>
-                  <span className="shrink-0 text-sm text-gone">{moveText(c)}</span>
-                </span>
-                <span className="block text-sm text-sub">{EVENT[c.eventType].name}, {c.category}, {CALL[c.verdict.call]}</span>
-              </Link>
-            </li>
-          ))}
+        <ul className="mt-3 divide-y divide-line border-y border-line lg:max-h-[70rem] lg:overflow-y-auto">
+          {shown.slice(0, all ? undefined : FIRST).map((c) => <Row key={c.id} c={c} active={c.id === id} pick={selectAutopsy} />)}
           {!shown.length && (
             <li className="py-8 text-center text-sm text-sub">
               맞는 사건이 없습니다.<br />
@@ -79,21 +93,23 @@ export function Dashboard({ cases, checkedOn }: { cases: CaseCard[]; checkedOn: 
             </li>
           )}
         </ul>
+        {!all && shown.length > FIRST && <button type="button" onClick={() => setAll(true)} className="tap mt-2 w-full justify-center rounded-md border border-line font-semibold hover:bg-tray">나머지 {shown.length - FIRST}건 보기</button>}
       </section>
-      {active && (
+      {active ? (
         <>
-          <section aria-label="원문 비교" className="min-w-0">
+          <section aria-label="원문 비교" className="hidden min-w-0 lg:block">
             <CaseTitle c={active} />
             {active.rival && <RivalNote rival={active.rival} className="mt-5" />}
             <div className="mt-5"><DiffView key={active.id} before={active.prevExcerpt} after={active.currExcerpt} prevWeek={active.prevWeek} currWeek={active.currWeek} /></div>
+            <Sources question={active.topicId} brand={{ slug: active.brandSlug, name: active.brand }} category={{ key: active.categoryKey, name: active.category }} />
             <div className="mt-4 flex flex-wrap gap-3">
               <Link href={`/autopsy/${active.id}`} className="tap rounded-md bg-probe px-5 font-semibold text-ground">답변 전체와 주별 기록 보기</Link>
               <Link href={`/report/${active.id}`} className="tap rounded-md border border-line px-5 font-semibold hover:bg-tray">월요일 보고 한 장</Link>
             </div>
           </section>
-          <aside aria-label="처방" className="min-w-0 lg:col-start-2 xl:col-start-3"><Recovery item={active} checkedOn={checkedOn} /></aside>
+          <aside aria-label="처방" className="hidden min-w-0 lg:col-start-2 lg:block xl:col-start-3"><Recovery item={active} checkedOn={checkedOn} /></aside>
         </>
-      )}
+      ) : id && <div className="hidden lg:block"><LoadNote load={load} retry={retry} what="사건을" /></div>}
     </div>
   );
 }

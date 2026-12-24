@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildRecovery, deriveAutopsies, eventOf, laterOf } from "../src/lib/autopsy.ts";
 import { canonicalUrl, classify, missingFrom, withOfficial } from "../src/lib/citations.ts";
 import { findingOf } from "../src/lib/finding.ts";
+import { deriveIndex } from "../src/lib/index-pages.ts";
 import { allowed, judge, type Opened, pageUrl } from "../src/lib/links.ts";
 import { stepsOf, verdictOf } from "../src/lib/prescribe.ts";
 import { gapScore, isLocal } from "../src/lib/passport.ts";
@@ -174,4 +175,21 @@ describe("판정과 처방", () => {
       .toEqual({ pages: 3, alive: 1, gone: 1, unknown: 1, named: 1 });
     expect(findingOf([])).toBeNull();
   });
+});
+
+it("브랜드와 질문마다 다시 묶을 때, 견줄 수 없는 답을 빠진 답으로 세지 않는다", () => {
+  const short = answer(["가나", "다라"], { ai: "AI-2" });
+  const { brands, questions } = deriveIndex([week("2026-12-13", [answer(["가나", "다라", "마바"]), short]), week("2026-12-20", [answer(["사아", "다라", "마바"]), answer(["다라"], { ai: "AI-2" })])], [], (k) => k);
+  const b = brands.find((x) => x.name === "가나")!;
+  expect([b.prev, b.curr]).toEqual([2, 0]);
+  expect(b.spots.map((s) => s.ranks)).toEqual([[1, null], [1, "unsure"]]);
+  expect(questions[0].answers[0].prev.map((x) => x.only)).toEqual([true, false, false]);
+  expect(questions[0].answers[1].comparable).toBe(false);
+});
+
+it("경쟁사 자기 사이트에는 부탁 글을 내지 않는다", () => {
+  const p = (domain: string, type: Citation["type"]): Citation => ({ url: `https://${domain}/a`, domain, title: "글", type, check: { state: "alive", status: 200, named: { gana: false, good: true } } });
+  const steps = stepsOf({ brand: "가나", brandSlug: "gana", lostBy: 1, others: 0, steady: null, currRank: null, lostCitations: [], recoveryChecklist: [],
+    rival: { name: "GoodNotes", slug: "good", aliases: [], excerpt: "" }, addedCitations: [p("www.goodnotes.com", "other"), p("blog.naver.com", "blog")] });
+  expect(steps[0].ask?.map((x) => x.domain)).toEqual(["blog.naver.com"]);
 });

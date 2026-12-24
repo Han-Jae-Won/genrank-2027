@@ -1,9 +1,9 @@
 import type { CaseCard } from "../types/genrank.ts";
-import { CALL, moveText, PRIORITY } from "./labels.ts";
+import { CALL, moveText, PRIORITY, questionUrl } from "./labels.ts";
 import { lostPages, stepsOf } from "./prescribe.ts";
 import { weekName } from "./week.ts";
 
-export interface Report { title: string; verdict: string; reasons: string[]; events: string[]; evidence: string[]; todo: string[]; source: string }
+export interface Report { title: string; verdict: string; reasons: string[]; events: string[]; evidence: string[]; todo: string[]; source: string; origin: string }
 
 /** 한 브랜드의 이번 주 사건들을 보고 한 장으로 줄인다. 첫 사건이 기준이다. */
 export function reportOf(cases: CaseCard[], checkedOn: string | null): Report {
@@ -13,6 +13,7 @@ export function reportOf(cases: CaseCard[], checkedOn: string | null): Report {
   if (c.rival) evidence.push(`그 자리에 온 브랜드: ${c.rival.name}`);
   if (c.addedCitations.length) evidence.push(`이번 주 새로 인용된 글 ${c.addedCitations.length}곳`);
   return {
+    origin: questionUrl(c.topicId),
     title: `${c.brand}, ${weekName(c.currWeek)} AI 추천 보고`,
     verdict: CALL[c.verdict.call],
     reasons: c.verdict.reasons,
@@ -28,5 +29,5 @@ export const reportText = (r: Report, url: string) => [
   "무슨 일이 있었나", ...r.events.map((x) => `- ${x}`), "",
   ...(r.evidence.length ? ["첫 사건의 증거", ...r.evidence.map((x) => `- ${x}`), ""] : []),
   ...(r.todo.length ? ["할 일", ...r.todo.map((x) => `- ${x}`), ""] : []),
-  r.source, url,
+  r.source, `원본: ${r.origin}`, url,
 ].join("\n");

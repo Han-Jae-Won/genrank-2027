@@ -3,7 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { canonicalUrl } from "@/lib/citations";
 import { verdictOf } from "@/lib/prescribe";
-import type { AutopsyDetail, AutopsyFile, CaseCard, Citation, Comeback, LinkFile, PassportEntry } from "@/types/genrank";
+import type { AutopsyDetail, AutopsyFile, BrandPage, BrandsFile, CaseCard, CaseRow, Citation, Comeback, IndexFile, LinkFile, PassportEntry } from "@/types/genrank";
 
 const DERIVED = path.join(/* turbopackIgnore: true */ process.cwd(), process.env.SNAPSHOT_DIR ?? "data/snapshots", "derived");
 
@@ -37,10 +37,40 @@ export const latestEdition = async () => (await editions())[0] ?? EMPTY;
 export const allCases = async () => (await editions()).flatMap((e) => e.cases);
 export const editionOf = async (week: string) => (await editions()).find((e) => e.summary?.currWeek === week) ?? EMPTY;
 export const caseById = async (id: string) => (await allCases()).find((c) => c.id === id);
+export const index = () => json<IndexFile>("index.json", { weeks: [], brands: [], questions: [] });
 export const passports = () => json<PassportEntry[]>("passports.json", []);
 
 export function toCard(c: AutopsyDetail, comeback?: Comeback): CaseCard {
   const { prevText, currText, witnesses, weeks, later, ...card } = c;
   void prevText; void currText; void witnesses; void weeks; void later;
   return { ...card, verdict: verdictOf(c, comeback) };
+}
+
+export const toRow = (c: CaseCard): CaseRow => ({
+  id: c.id, brand: c.brand, brandSlug: c.brandSlug, topicId: c.topicId, question: c.question, category: c.category, categoryKey: c.categoryKey,
+  eventType: c.eventType, prevRank: c.prevRank, currRank: c.currRank, ai: c.ai, verdict: c.verdict.call,
+});
+
+export async function latestCards(): Promise<CaseCard[]> {
+  const { cases, summary } = await latestEdition();
+  return cases.map((c) => toCard(c, summary?.comeback));
+}
+
+/** 답 한 곳에만 한 번 나온 이름은 따로 화면을 만들지 않는다. */
+export async function brandPages(): Promise<BrandPage[]> {
+  const [{ brands }, cards] = await Promise.all([index(), latestCards()]);
+  const cased = new Set(cards.map((c) => c.brandSlug));
+  return brands.filter((b) => b.spots.length >= 2 || cased.has(b.slug));
+}
+
+export async function brandsFile(): Promise<BrandsFile> {
+  const [{ brands, weeks }, pages, cards] = await Promise.all([index(), brandPages(), latestCards()]);
+  const paged = new Set(pages.map((p) => p.key));
+  return {
+    prevWeek: weeks.at(-2) ?? "", week: weeks.at(-1) ?? "",
+    brands: brands.map(({ key, slug, name, aliases, prev, curr }) => ({
+      key, name, aliases, prev, curr, page: paged.has(key),
+      cases: cards.filter((c) => c.brandSlug === slug).map((c) => ({ id: c.id, question: c.question, prevRank: c.prevRank, currRank: c.currRank, verdict: c.verdict.call })),
+    })),
+  };
 }

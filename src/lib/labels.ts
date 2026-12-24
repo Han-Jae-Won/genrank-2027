@@ -25,6 +25,13 @@ export const moveText = (c: Pick<AutopsyCase, "prevRank" | "currRank">) => `${c.
 const GENRANK = "https://www.genrank.com";
 export const questionUrl = (slug: string) => `${GENRANK}/ko-kr/q/${encodeURIComponent(slug)}`;
 export const brandUrl = (slug: string, market: MarketCode = "KR") => `${GENRANK}/${MARKET[market].path}/e/${encodeURIComponent(slug)}`;
+/** 순위에 오른 답의 수가 한 주 사이에 어떻게 달라졌는지 */
+export const spotText = (b: { prev: number; curr: number }) =>
+  b.curr === 0 ? `지난주 답 ${b.prev}곳에서 순위에 들었고, 이번 주에는 순위에 든 답이 없습니다.`
+    : b.prev === 0 ? `이번 주 답 ${b.curr}곳에서 새로 순위에 들었습니다.`
+      : b.curr === b.prev ? `두 주 모두 답 ${b.curr}곳에서 순위에 들었습니다.`
+        : `순위에 든 답이 ${b.prev}곳에서 ${b.curr}곳으로 ${b.curr < b.prev ? "줄었습니다" : "늘었습니다"}.`;
+
 export const categoryUrl = (key: string, market: MarketCode = "KR") => `${GENRANK}/${MARKET[market].path}/c/${key}`;
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL

@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { DOMAIN, PAGE, PRIORITY } from "@/lib/labels";
-import { lostPages, rivalOnly, stepsOf } from "@/lib/prescribe";
+import { letter, lostPages, rivalOnly, stepsOf } from "@/lib/prescribe";
 import type { CaseCard, Citation, Rival } from "@/types/genrank";
 import { useGenRankStore } from "@/stores/useGenRankStore";
 
@@ -16,7 +17,7 @@ function stateText({ check }: Citation, brands: { slug: string; name: string }[]
 
 export function RivalNote({ rival, className = "" }: { rival: Rival; className?: string }) {
   return (
-    <figure className={`border-l-2 border-new pl-4 ${className}`}>
+    <figure className={className}>
       <figcaption className="text-sm text-sub">이번 주 답변에서 <strong className="text-ink">{rival.name}</strong> 이야기가 나온 대목</figcaption>
       <blockquote className="mt-1 whitespace-pre-line leading-7">{rival.excerpt}</blockquote>
     </figure>
@@ -26,9 +27,9 @@ export function RivalNote({ rival, className = "" }: { rival: Rival; className?:
 export function Pages({ items, limit = 4, brands = [] }: { items: Citation[]; limit?: number; brands?: { slug: string; name: string }[] }) {
   const row = (c: Citation) => (
     <li key={c.url} className="py-1">
-      <a href={c.url} target="_blank" rel="noreferrer nofollow" className="link block py-1 text-sm leading-6">{c.title}</a>
-      <span className="block text-xs text-sub">{DOMAIN[c.type]}, {c.domain}</span>
-      {c.check && <span className={`block text-xs font-semibold ${c.check.state === "gone" ? "text-gone" : c.check.state === "alive" ? "text-new" : "text-sub"}`}>{stateText(c, brands)}</span>}
+      <a href={c.url} target="_blank" rel="noreferrer nofollow" className="link flex min-h-11 items-center text-sm leading-6">{c.title}</a>
+      <span className="block text-[13px] text-sub">{DOMAIN[c.type]}, {c.domain}</span>
+      {c.check && <span className={`block text-[13px] font-semibold ${c.check.state === "gone" ? "text-gone" : c.check.state === "alive" ? "text-new" : "text-sub"}`}>{stateText(c, brands)}</span>}
     </li>
   );
   return (
@@ -38,6 +39,20 @@ export function Pages({ items, limit = 4, brands = [] }: { items: Citation[]; li
         <details><summary className="tap cursor-pointer text-sm text-sub">{items.length - limit}개 더 보기</summary><ul>{items.slice(limit).map(row)}</ul></details>
       )}
     </>
+  );
+}
+
+function Letters({ brand, pages }: { brand: string; pages: Citation[] }) {
+  const [note, setNote] = useState("");
+  async function copy(p: Citation) {
+    try { await navigator.clipboard.writeText(letter(brand, p)); setNote("복사했습니다. 괄호 안을 채워 보내세요."); } catch { setNote("복사하지 못했습니다."); }
+  }
+  return (
+    <details className="mb-2 ml-8">
+      <summary className="tap cursor-pointer text-sm text-probe">글쓴이에게 보낼 부탁 글</summary>
+      <ul>{pages.map((p) => <li key={p.url} className="flex flex-wrap items-center gap-x-3 text-sm"><span className="min-w-0 flex-1 py-2 leading-6">{p.title}</span><button type="button" onClick={() => copy(p)} className="tap link">복사</button></li>)}</ul>
+      <p role="status" className="text-sm text-sub">{note}</p>
+    </details>
   );
 }
 
@@ -63,6 +78,7 @@ export function Recovery({ item, checkedOn }: { item: CaseCard; checkedOn: strin
                     <span className="block text-sm leading-6 text-sub">{s.text}</span>
                   </span>
                 </label>
+                {s.ask && <Letters brand={item.brand} pages={s.ask} />}
               </li>
             ))}
           </ol>

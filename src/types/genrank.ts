@@ -59,11 +59,12 @@ export interface Verdict { call: Call; reasons: string[] }
 interface Past { gone: number; back: number }
 /** 지난주에 사라진 자리가 이번 주에 돌아온 수. 사라진 주에 같은 질문에서 그 브랜드를 말한 다른 AI가 0곳, 1곳, 2곳 이상인 것으로 나눈다. */
 export type Comeback = [Past, Past, Past];
+/** 한 주의 순위. null은 답에 없었음, "unsure"는 있다고도 없다고도 할 수 없음 (JSON에 적히도록 undefined 대신 쓴다) */
+export type Rank = number | null | "unsure";
 /** 같은 질문에서 이 브랜드를 말한 적이 있는 AI 한 곳의 기록 */
 export interface Witness {
   ai: string;
-  /** 주마다의 순위. null은 답에 없었음, undefined는 그 주에 견줄 답이 없었음 */
-  ranks: (number | null | undefined)[];
+  ranks: Rank[];
 }
 export interface AutopsyCase {
   id: string;
@@ -127,3 +128,23 @@ export interface PassportEntry {
   gapScore: number;
   markets: Record<MarketCode, PassportMarket>;
 }
+
+/* 브랜드, 질문, 분야별 화면 */
+export interface Listed { key: string; name: string; slug: string; rank: number; /** 다른 주 답에는 없는 이름 */ only: boolean }
+export interface QuestionPage {
+  slug: string; text: string; category: string; categoryKey: string;
+  answers: { ai: string; prev: Listed[]; curr: Listed[]; /** 두 답을 견줄 수 있는지 */ comparable: boolean }[];
+}
+export interface BrandSpot { topicId: string; question: string; ai: string; ranks: Rank[] }
+export interface BrandPage {
+  key: string; slug: string; name: string; aliases: string[]; categories: string[];
+  /** 이름이 순위에 오른 답의 수 (질문 x AI) */
+  prev: number; curr: number;
+  spots: BrandSpot[];
+}
+export interface IndexFile { weeks: string[]; brands: BrandPage[]; questions: QuestionPage[] }
+/** 첫 화면의 찾기에 쓰는 만큼 */
+export type BrandHit = Pick<BrandPage, "key" | "name" | "aliases" | "prev" | "curr"> & { /** 따로 열리는 화면이 있는지 */ page: boolean; cases: { id: string; question: string; prevRank: number; currRank: number | null; verdict: Call }[] };
+export interface BrandsFile { week: string; prevWeek: string; brands: BrandHit[] }
+/** 사건 목록 한 줄 */
+export type CaseRow = Pick<AutopsyCase, "id" | "brand" | "brandSlug" | "topicId" | "question" | "category" | "categoryKey" | "eventType" | "prevRank" | "currRank" | "ai"> & { verdict: Call };

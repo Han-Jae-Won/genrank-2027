@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "한·미·일 AI 여권",
   description: "같은 분야를 한국, 북미, 일본의 AI에게 물었을 때 추천 브랜드와 인용 사이트가 얼마나 다른지 봅니다. 출처: GenRank.com",
   alternates: { canonical: "/passport" },
+  openGraph: { title: "국경을 넘으면 AI의 추천도 바뀔까?", description: "한국, 북미, 일본의 AI가 12개 분야에서 꼽은 상위 5곳과 인용 사이트를 견줍니다. 출처: GenRank.com", images: ["/card/passport"] },
 };
 const CODES = ["KR", "US", "JP"] as const;
 const pct = (n: number) => Math.round(n * 100);

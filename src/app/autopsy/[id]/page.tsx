@@ -6,8 +6,11 @@ import { CaseTitle } from "@/components/dashboard";
 import { DiffView } from "@/components/diff-view";
 import { Recovery, RivalNote } from "@/components/recovery";
 import { Share } from "@/components/share";
-import { brandUrl, categoryUrl, moveText, questionUrl, rankText } from "@/lib/labels";
-import { allCases, caseById, editionOf, toCard } from "@/lib/snapshots";
+import { Sources } from "@/components/sources";
+import { Swap } from "@/components/swap";
+import { caseBrandKey } from "@/lib/brand-link";
+import { moveText, rankText } from "@/lib/labels";
+import { allCases, brandPages, caseById, editionOf, index, toCard } from "@/lib/snapshots";
 import { weekName } from "@/lib/week";
 
 export const dynamicParams = false;
@@ -25,6 +28,9 @@ export default async function AutopsyPage({ params }: PageProps<"/autopsy/[id]">
   const c = await caseById((await params).id);
   if (!c) notFound();
   const { summary, checked } = await editionOf(c.currWeek), card = toCard(c, summary?.comeback);
+  const { questions, weeks } = await index(), latest = weeks.at(-1) === c.currWeek;
+  const answer = latest ? questions.find((q) => q.slug === c.topicId)?.answers.find((a) => a.ai === c.ai) : undefined;
+  const brandKey = caseBrandKey(c), hasBrand = (await brandPages()).some((b) => b.key === brandKey);
   const main = c.witnesses.find((w) => w.ai === c.ai);
   const others = (await allCases()).filter((x) => x.id !== c.id && x.currWeek === c.currWeek && (x.categoryKey === c.categoryKey)).slice(0, 5);
   return (
@@ -37,6 +43,7 @@ export default async function AutopsyPage({ params }: PageProps<"/autopsy/[id]">
         </p>
       )}
       <p className="mt-3 text-sm text-sub">측정 주: {c.prevWeek} → {c.currWeek}. 출처: GenRank.com</p>
+      <Sources question={c.topicId} brand={{ slug: c.brandSlug, name: c.brand }} category={{ key: c.categoryKey, name: c.category }} />
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Link href={`/report/${c.id}`} className="tap rounded-md bg-probe px-5 font-semibold text-ground">월요일 보고 한 장</Link>
         <Share id={c.id} title={`${c.brand} ${moveText(c)}: “${c.question}”`} />
@@ -44,6 +51,12 @@ export default async function AutopsyPage({ params }: PageProps<"/autopsy/[id]">
 
       <div className="mt-10 grid gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-12">
+          {answer && (
+            <section>
+              <h2 className="panel-title">{c.ai}의 1~5위</h2>
+              <div className="mt-2"><Swap answer={answer} prevWeek={c.prevWeek} currWeek={c.currWeek} mark={c.brandSlug} /></div>
+            </section>
+          )}
           <section>
             <h2 className="panel-title">주별 기록</h2>
             {main && <><p className="mt-1 text-sm text-sub">{c.ai}의 순위. 답에 없던 주는 선이 끊깁니다.</p><RankDecayChart weeks={c.weeks} ranks={main.ranks} ai={c.ai} /></>}
@@ -55,7 +68,7 @@ export default async function AutopsyPage({ params }: PageProps<"/autopsy/[id]">
                   {c.witnesses.map((w) => (
                     <tr key={w.ai} className="border-b border-line">
                       <th className="py-2.5 pr-3 font-medium">{w.ai}</th>
-                      {w.ranks.map((r, i) => <td key={i} className={`py-2.5 pr-3 ${r === null ? "text-gone" : r === undefined ? "text-sub" : ""}`}>{r === undefined ? "비교 못 함" : r === null ? "없음" : rankText(r)}</td>)}
+                      {w.ranks.map((r, i) => <td key={i} className={`py-2.5 pr-3 ${r === null ? "text-gone" : r === "unsure" ? "text-sub" : ""}`}>{r === "unsure" ? "견줄 수 없음" : r === null ? "없음" : rankText(r)}</td>)}
                     </tr>
                   ))}
                 </tbody>
@@ -77,11 +90,11 @@ export default async function AutopsyPage({ params }: PageProps<"/autopsy/[id]">
         <aside className="min-w-0 space-y-8">
           <Recovery item={card} checkedOn={checked} />
           <section>
-            <h3 className="panel-title">GenRank.com에서 이어 보기</h3>
+            <h3 className="panel-title">이어 보기</h3>
             <ul className="mt-1 text-sm">
-              <li><a className="tap link" href={questionUrl(c.topicId)}>이 질문의 이번 주 답변</a></li>
-              <li><a className="tap link" href={brandUrl(c.brandSlug)}>{c.brand} 순위</a></li>
-              <li><a className="tap link" href={categoryUrl(c.categoryKey)}>{c.category} 전체 순위</a></li>
+              {hasBrand && <li><Link className="tap link" href={`/brand/${brandKey}`}>{c.brand} 이름이 나온 답 전체</Link></li>}
+              <li><Link className="tap link" href={`/question/${c.topicId}`}>이 질문에 다른 AI가 한 답</Link></li>
+              <li><Link className="tap link" href={`/category/${c.categoryKey}`}>{c.category}에서 줄고 는 브랜드</Link></li>
             </ul>
           </section>
         </aside>

@@ -1,5 +1,5 @@
 import type {
-  Answer, AutopsyDetail, AutopsyEventType, AutopsyFile, Citation, Comeback, DomainType, EntityInfo, Later, RecoveryItem, Rival, WeekSnapshot,
+  Answer, AutopsyDetail, AutopsyEventType, AutopsyFile, Citation, Comeback, DomainType, EntityInfo, Later, Rank, RecoveryItem, Rival, WeekSnapshot,
 } from "../types/genrank.ts";
 import { missingFrom, withOfficial } from "./citations.ts";
 import { excerpt, mentions, sameMaker, squash } from "./text.ts";
@@ -36,10 +36,10 @@ export function eventOf(prev: number, curr: number | null): AutopsyEventType | n
 }
 
 type Brand = Pick<EntityInfo, "id" | "name"> & { aliases?: string[] };
-const listed = (a: Answer | undefined) => (a && a.brands.length >= MIN_BRANDS ? a : undefined);
+export const listed = (a: Answer | undefined) => (a && a.brands.length >= MIN_BRANDS ? a : undefined);
 
 /** 답에서 이 브랜드의 순위. 목록에는 없지만 글에 이름이 남아 있거나 같은 회사의 다른 제품이 있으면 undefined: 사라졌다고도 남았다고도 하지 않는다. */
-function rankIn(a: Answer | undefined, brand: Brand): number | null | undefined {
+export function rankIn(a: Answer | undefined, brand: Brand): number | null | undefined {
   if (!listed(a)) return undefined;
   const names = [brand.name, ...(brand.aliases ?? [])];
   const keys = new Set(names.map(squash));
@@ -48,9 +48,11 @@ function rankIn(a: Answer | undefined, brand: Brand): number | null | undefined 
   return mentions(a!.text, names) || a!.brands.some((b) => sameMaker(names, [b.name])) ? undefined : null;
 }
 
+export const toRank = (r: number | null | undefined): Rank => (r === undefined ? "unsure" : r);
+
 const othersIn = (answers: Answer[], ai: string, brand: Brand) => answers.filter((a) => a.ai !== ai && typeof rankIn(a, brand) === "number").length;
 
-const major = (v: string) => v.split(".")[0];
+export const major = (v: string) => v.split(".")[0];
 
 /** 오래된 주부터 넣는다. 마지막 두 주를 견준다. */
 export function deriveAutopsies(snapshots: WeekSnapshot[], entities: EntityInfo[] = []): AutopsyFile {
@@ -122,7 +124,7 @@ export function deriveAutopsies(snapshots: WeekSnapshot[], entities: EntityInfo[
           currExcerpt: excerpt(curr!.text, at !== null ? names : taker ? [taker.name] : []),
           weeks,
           witnesses: [...new Set(same.flatMap((t) => t?.answers.map((a) => a.ai) ?? []))]
-            .map((ai) => ({ ai, ranks: same.map((t) => rankIn(t?.answers.find((a) => a.ai === ai), brand)) }))
+            .map((ai) => ({ ai, ranks: same.map((t) => toRank(rankIn(t?.answers.find((a) => a.ai === ai), brand))) }))
             .filter((w) => w.ranks.some((r) => typeof r === "number")),
           lostCitations: lost,
           addedCitations: missingFrom(curr!.citations, prev.citations).map((c) => withOfficial(c, site)),
