@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { buildRecovery, deriveAutopsies, eventOf, laterOf } from "../src/lib/autopsy.ts";
 import { canonicalUrl, classify, missingFrom, withOfficial } from "../src/lib/citations.ts";
+import { findingOf } from "../src/lib/finding.ts";
+import { allowed, judge, type Opened, pageUrl } from "../src/lib/links.ts";
+import { stepsOf, verdictOf } from "../src/lib/prescribe.ts";
 import { gapScore, isLocal } from "../src/lib/passport.ts";
 import { excerpt, plain } from "../src/lib/text.ts";
 import { weekLabel } from "../src/lib/week.ts";
-import type { Answer, Citation, WeekSnapshot } from "../src/types/genrank.ts";
+import type { Answer, Citation, PageState, WeekSnapshot } from "../src/types/genrank.ts";
 
 const cite = (url: string, type: Citation["type"] = "other"): Citation => ({ url, domain: new URL(url).hostname, title: url, type });
 const answer = (names: string[], extra: Partial<Answer> = {}): Answer => ({
@@ -27,7 +30,7 @@ describe("사건 분류", () => {
   it("사라진 브랜드와 그 자리에 온 브랜드를 찾는다", () => {
     const { cases, summary } = run(["가나", "다라", "마바"], ["사아", "다라", "마바"]);
     expect(cases).toHaveLength(1);
-    expect(cases[0]).toMatchObject({ brand: "가나", eventType: "EXTINCT", replacedBy: "사아", steady: null });
+    expect(cases[0]).toMatchObject({ brand: "가나", eventType: "EXTINCT", rival: { name: "사아" }, steady: null });
     expect(summary).toMatchObject({ topSpots: 3, vanished: 1 });
   });
   it("두 주 이어서 꼽혔는지 가린다", () => {
@@ -101,5 +104,60 @@ describe("여권", () => {
     expect(isLocal("rtings.com", "KR")).toBe(false);
     expect(isLocal("kakaku.com", "JP")).toBe(true);
     expect(isLocal("blog.naver.com", "US")).toBe(false);
+  });
+});
+
+describe("출처 생사 확인", () => {
+  const long = "크림 이야기를 길게 적은 글입니다. ".repeat(30);
+  const open = (over: Partial<Opened>): Opened => ({ status: 200, asked: "https://a.kr/post/1", landed: "https://a.kr/post/1", html: `<body>${long} 가나 크림</body>`, ...over });
+  const names = { gana: ["가나"], dara: ["다라"] };
+  it("열린 글에서 이름을 찾는다", () => {
+    expect(judge(open({}), names)).toEqual({ state: "alive", status: 200, named: { gana: true, dara: false } });
+    expect(judge(open({ html: `<script>다라</script><p>${long}</p>` }), names).named.dara).toBe(false);
+  });
+  it("지워진 글과 확인할 수 없는 글을 가른다", () => {
+    expect(judge(open({ status: 404 }), names).state).toBe("gone");
+    expect(judge(open({ html: "<p>삭제되었거나 존재하지 않는 게시물입니다.</p>" }), names).state).toBe("gone");
+    for (const over of [{ status: 403 }, { status: 503 }, { html: null }, { html: "<div id=root></div>" }, { landed: "https://a.kr/" }]) expect(judge(open(over), names).state).toBe("unknown");
+  });
+  it("네이버 블로그는 모바일 주소로 연다", () => {
+    expect(pageUrl("https://blog.naver.com/abc/123?viewType=pc")).toBe("https://m.blog.naver.com/abc/123");
+    expect(pageUrl("https://m.blog.naver.com/PostView.nhn?blogId=abc&logNo=123")).toBe("https://m.blog.naver.com/abc/123");
+  });
+  it("robots.txt를 따른다", () => {
+    const rules = "User-agent: x\nDisallow: /\n\nUser-agent: *\nDisallow: /private\nAllow: /private/open\nDisallow: /*.pdf$";
+    const ok = (path: string) => allowed(rules, "me", `https://a.kr${path}`);
+    expect([ok("/a"), ok("/private/1"), ok("/private/open/1"), ok("/b.pdf"), ok("/b.pdf?x")]).toEqual([true, false, true, false, true]);
+    expect(allowed(rules, "x", "https://a.kr/a")).toBe(false);
+  });
+});
+
+describe("판정과 처방", () => {
+  const page = (n: number, state: PageState, named = {}): Citation => ({ ...cite(`https://a.kr/${n}`), check: { state, status: 200, named } });
+  const item = { brand: "가나", brandSlug: "gana", lostBy: 1, steady: false, currRank: null, lostCitations: [], addedCitations: [], recoveryChecklist: [] };
+  it("신호 수로 가른다", () => {
+    expect(verdictOf(item).call).toBe("WAIT");
+    expect(verdictOf({ ...item, steady: true }).call).toBe("WATCH");
+    expect(verdictOf({ ...item, steady: true, lostBy: 3 }).call).toBe("FIX");
+    expect(verdictOf({ ...item, lostBy: 2, lostCitations: [page(1, "gone")] }).call).toBe("FIX");
+  });
+  it("지난 기록이 적으면 돌아온 비율을 말하지 않는다", () => {
+    const past = (gone: number) => ({ alone: { gone, back: 4 }, together: { gone: 0, back: 0 } });
+    expect(verdictOf(item, past(9)).reasons.join()).not.toContain("돌아왔");
+    expect(verdictOf(item, past(12)).reasons.join()).toContain("12자리 중 4자리");
+  });
+  it("글의 상태와 자리를 가져간 브랜드에 맞춰 할 일을 낸다", () => {
+    const steps = stepsOf({
+      ...item, rival: { name: "다라", slug: "dara", aliases: [], excerpt: "" },
+      lostCitations: [page(1, "gone"), page(2, "alive", { gana: true }), page(3, "alive", { gana: false })],
+      addedCitations: [page(4, "alive", { gana: false, dara: true }), page(5, "alive", { gana: true, dara: true })],
+    });
+    expect(steps.map((s) => s.id)).toEqual(["gone", "rival", "unnamed", "named"]);
+    expect(steps[1].name).toContain("1곳");
+  });
+  it("같은 글은 한 번만 센다", () => {
+    expect(findingOf([{ brandSlug: "gana", lostCitations: [page(1, "gone"), page(2, "alive", { gana: true })] }, { brandSlug: "dara", lostCitations: [page(2, "alive", { dara: false }), page(3, "unknown")] }]))
+      .toEqual({ pages: 3, alive: 1, gone: 1, unknown: 1, named: 1 });
+    expect(findingOf([])).toBeNull();
   });
 });

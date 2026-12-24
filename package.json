@@ -13,6 +13,7 @@
     "normalize": "node scripts/normalize.ts",
     "entities": "node scripts/fetch-entities.ts",
     "derive": "node scripts/derive-autopsies.ts && node scripts/derive-passports.ts",
+    "links": "node scripts/check-links.ts",
     "sync": "npm run fetch && npm run normalize && npm run entities && npm run derive"
   },
   "dependencies": {

@@ -13,7 +13,7 @@ on:
 permissions:
   contents: write
 
-concurrency: genrank-sync
+concurrency: data
 
 jobs:
   sync:
@@ -31,6 +31,7 @@ jobs:
           GENRANK_API_BASE_URL: ${{ secrets.GENRANK_API_BASE_URL }}
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
           EDITION_OVERRIDE: ${{ inputs.edition }}
+      - run: npm run links
       - run: npm test
       - name: Commit updated snapshots
         run: |

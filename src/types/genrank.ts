@@ -3,7 +3,12 @@ export type DomainType = "official" | "news" | "blog" | "community" | "other";
 export type AutopsyEventType = "EXTINCT" | "DROPPED" | "REPLACED";
 export type Priority = "HIGH" | "MEDIUM" | "LOW";
 
-export interface Citation { url: string; domain: string; title: string; type: DomainType }
+/** 인용됐던 글을 열어 본 결과. alive 열림, gone 지워짐, unknown 확인 불가 */
+export type PageState = "alive" | "gone" | "unknown";
+/** named: 브랜드 slug마다 그 글에 이름이 글자로 나오는지. 열린 글에만 있다. */
+export interface PageCheck { state: PageState; status: number; named: Record<string, boolean> }
+export interface LinkFile { checked: string; pages: Record<string, PageCheck> }
+export interface Citation { url: string; domain: string; title: string; type: DomainType; check?: PageCheck }
 
 /* GenRank API 응답 가운데 쓰는 부분 */
 export interface RawResult {
@@ -47,6 +52,13 @@ export interface WeekSnapshot { week: string; topics: Topic[] }
 export interface RecoveryItem {
   domainType: DomainType; lostCount: number; priority: Priority; action: string; pages: Citation[];
 }
+/** 이 브랜드의 자리를 가져간 브랜드와, 이번 주 답이 그 브랜드를 말한 대목 */
+export interface Rival { name: string; slug: string; aliases: string[]; excerpt: string }
+export type Call = "FIX" | "WATCH" | "WAIT";
+export interface Verdict { call: Call; reasons: string[] }
+interface Past { gone: number; back: number }
+/** 지난주에 사라진 자리가 이번 주에 돌아온 수. 한 AI에서만 사라진 것과 여러 AI에서 함께 사라진 것을 나눈다. */
+export interface Comeback { alone: Past; together: Past }
 /** 같은 질문에서 이 브랜드를 말한 적이 있는 AI 한 곳의 기록 */
 export interface Witness {
   ai: string;
@@ -67,7 +79,7 @@ export interface AutopsyCase {
   currWeek: string;
   prevRank: number;
   currRank: number | null;
-  replacedBy?: string;
+  rival?: Rival;
   /** 바로 앞주에도 같은 AI가 1~5위로 꼽았는지. 앞주 자료가 없으면 null */
   steady: boolean | null;
   /** 이번 주에 이 브랜드를 빼거나 크게 내린 AI 수 */
@@ -84,7 +96,7 @@ export interface AutopsyDetail extends AutopsyCase { prevText: string; currText:
 /** 지난 사건의 브랜드가 가장 새 주에 같은 AI의 답에 있는지 */
 export interface Later { week: string; rank: number | null }
 /** 목록에 싣는 만큼 */
-export type CaseCard = Omit<AutopsyDetail, "prevText" | "currText" | "witnesses" | "weeks" | "later">;
+export type CaseCard = Omit<AutopsyDetail, "prevText" | "currText" | "witnesses" | "weeks" | "later"> & { verdict: Verdict };
 export interface AutopsySummary {
   prevWeek: string;
   currWeek: string;
@@ -100,6 +112,7 @@ export interface AutopsySummary {
   /** 지난주에 사라졌던 자리와, 그중 이번 주에 같은 AI의 답으로 돌아온 수 */
   gone: number;
   back: number;
+  comeback: Comeback;
 }
 export interface AutopsyFile { summary: AutopsySummary | null; cases: AutopsyDetail[]; measured: string[] }
 

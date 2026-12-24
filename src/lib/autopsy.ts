@@ -1,5 +1,5 @@
 import type {
-  Answer, AutopsyDetail, AutopsyEventType, AutopsyFile, Citation, DomainType, EntityInfo, Later, RecoveryItem, WeekSnapshot,
+  Answer, AutopsyDetail, AutopsyEventType, AutopsyFile, Citation, Comeback, DomainType, EntityInfo, Later, RecoveryItem, Rival, WeekSnapshot,
 } from "../types/genrank.ts";
 import { missingFrom, withOfficial } from "./citations.ts";
 import { excerpt, mentions, squash } from "./text.ts";
@@ -57,6 +57,7 @@ export function deriveAutopsies(snapshots: WeekSnapshot[], entities: EntityInfo[
   const info = new Map(entities.map((e) => [e.id, e]));
   const weeks = snapshots.map((s) => s.week);
   let questions = 0, answers = 0, topSpots = 0, vanished = 0, steadySpots = 0, steadyVanished = 0, gone = 0, back = 0;
+  const comeback: Comeback = { alone: { gone: 0, back: 0 }, together: { gone: 0, back: 0 } };
   const measured = new Set<string>();
   const all: AutopsyDetail[] = [];
 
@@ -68,12 +69,19 @@ export function deriveAutopsies(snapshots: WeekSnapshot[], entities: EntityInfo[
     const found = new Map<string, AutopsyDetail[]>();
     for (const a of [...last.answers, ...topic.answers]) for (const b of a.brands) measured.add(b.name);
 
+    const past = new Map<string, (number | null)[]>();
     for (const first of same.at(-3)?.answers ?? []) for (const b of listed(first)?.brands ?? []) {
       if (b.rank > 5 || rankIn(last.answers.find((a) => a.ai === first.ai), b) !== null) continue;
       const again = rankIn(topic.answers.find((a) => a.ai === first.ai), b);
       if (again === undefined) continue;
       gone++;
       if (again !== null) back++;
+      past.set(b.id, [...(past.get(b.id) ?? []), again]);
+    }
+    for (const ranks of past.values()) {
+      const group = ranks.length > 1 ? comeback.together : comeback.alone;
+      group.gone += ranks.length;
+      group.back += ranks.filter((r) => r !== null).length;
     }
 
     for (const prev of last.answers) {
@@ -106,7 +114,7 @@ export function deriveAutopsies(snapshots: WeekSnapshot[], entities: EntityInfo[
           brand: b.name, brandSlug: b.slug, topicId: topic.slug, question: topic.text,
           category: topic.category, categoryKey: topic.category, ai: prev.ai, eventType,
           prevWeek: before.week, currWeek: now.week, prevRank: b.rank, currRank: at,
-          ...(taker ? { replacedBy: taker.name } : {}),
+          ...(taker ? { rival: rivalOf(taker, curr!, info.get(taker.id)?.aliases ?? []) } : {}),
           steady, lostBy: 1,
           prevExcerpt: excerpt(prev.text, names),
           currExcerpt: excerpt(curr!.text, at !== null ? names : taker ? [taker.name] : []),
@@ -129,11 +137,14 @@ export function deriveAutopsies(snapshots: WeekSnapshot[], entities: EntityInfo[
   }
 
   return {
-    summary: { prevWeek: before.week, currWeek: now.week, questions, answers, topSpots, vanished, steadySpots, steadyVanished, found: all.length, gone, back },
+    summary: { prevWeek: before.week, currWeek: now.week, questions, answers, topSpots, vanished, steadySpots, steadyVanished, found: all.length, gone, back, comeback },
     cases: pick(all.sort(bySeverity)),
     measured: [...measured].sort(),
   };
 }
+
+const rivalOf = (b: Answer["brands"][number], a: Answer, aliases: string[]): Rival =>
+  ({ name: b.name, slug: b.slug, aliases, excerpt: excerpt(a.text, [b.name, ...aliases], 200) });
 
 /** 지난 사건의 브랜드를 가장 새 주의 같은 질문, 같은 AI의 답에서 다시 찾는다. */
 export function laterOf(c: AutopsyDetail, newest: WeekSnapshot, entities: EntityInfo[] = []): Later | undefined {
