@@ -25,7 +25,7 @@ export function mentions(text: string, names: string[]): boolean {
 const SAME_MAKER = [["갤럭시", "galaxy", "삼성", "삼성전자", "samsung"], ["소니", "sony"], ["보스", "bose"], ["애플", "apple", "에어팟", "airpods"], ["젠하이저", "sennheiser"], ["신일", "shinil"], ["레이", "rei"]];
 
 /** 이름들의 첫 낱말. 제품 이름은 대개 회사나 상표로 시작한다. */
-export function makers(names: string[]): Set<string> {
+function makers(names: string[]): Set<string> {
   const out = new Set<string>();
   for (const name of names) {
     const word = squash(name.trim().split(/[\s(]+/)[0]);
@@ -41,13 +41,13 @@ export function sameMaker(a: string[], b: string[]): boolean {
   return within(a, b) || within(b, a);
 }
 
-/** 이름이 나오는 줄부터 max자 안에서 준다. 없으면 앞부분을 준다. others의 이름이 나오는 줄 앞에서 멈춘다. */
-export function excerpt(text: string, names: string[], max = 260, others: string[] = []): string {
+/** 이름이 나오는 줄과 그 다음 줄까지. 없으면 앞부분을 준다. */
+export function excerpt(text: string, names: string[], max = 260): string {
   const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
   const at = lines.findIndex((l) => mentions(l, names));
   let out = "";
   for (const line of lines.slice(Math.max(at, 0))) {
-    if (out && (out.length + line.length > max || mentions(line, others))) break;
+    if (out && out.length + line.length > max) break;
     out += (out ? "\n" : "") + line;
   }
   return out.length > max ? `${out.slice(0, max).trimEnd()}…` : out;

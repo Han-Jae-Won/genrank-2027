@@ -24,10 +24,3 @@
 @utility tap { @apply inline-flex min-h-11 items-center; }
 @utility panel-title { @apply text-base font-bold text-ink; }
 @utility link { @apply text-probe underline decoration-probe/40 underline-offset-4 hover:decoration-probe; }
-@utility paper { background: #fff; color: #14181d; }
-
-@media print {
-  @page { size: A4; margin: 16mm; }
-  html, body { background: #fff; }
-  body > header, body > footer { display: none; }
-}

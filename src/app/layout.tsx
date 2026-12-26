@@ -23,7 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="border-b border-line">
           <nav className="mx-auto flex max-w-[1440px] items-center gap-x-6 px-4 lg:px-6">
             <Link href="/" className="tap mr-auto font-bold">AI 기억 소멸 부검실</Link>
-            <Link href="/#cases" className="tap hidden text-sub hover:text-ink sm:inline-flex">이번 주 사건</Link>
+            <Link href="/" className="tap hidden text-sub hover:text-ink sm:inline-flex">이번 주 사건</Link>
             <Link href="/passport" className="tap text-sub hover:text-ink">한·미·일 여권</Link>
           </nav>
         </header>

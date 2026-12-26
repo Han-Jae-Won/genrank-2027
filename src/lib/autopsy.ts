@@ -1,5 +1,5 @@
 import type {
-  Answer, AutopsyDetail, AutopsyEventType, AutopsyFile, Citation, Comeback, DomainType, EntityInfo, Later, Rank, RecoveryItem, Rival, WeekSnapshot,
+  Answer, AutopsyDetail, AutopsyEventType, AutopsyFile, Citation, DomainType, EntityInfo, Later, Rank, RecoveryItem, WeekSnapshot,
 } from "../types/genrank.ts";
 import { missingFrom, withOfficial } from "./citations.ts";
 import { excerpt, mentions, sameMaker, squash } from "./text.ts";
@@ -36,10 +36,10 @@ export function eventOf(prev: number, curr: number | null): AutopsyEventType | n
 }
 
 type Brand = Pick<EntityInfo, "id" | "name"> & { aliases?: string[] };
-export const listed = (a: Answer | undefined) => (a && a.brands.length >= MIN_BRANDS ? a : undefined);
+const listed = (a: Answer | undefined) => (a && a.brands.length >= MIN_BRANDS ? a : undefined);
 
 /** 답에서 이 브랜드의 순위. 목록에는 없지만 글에 이름이 남아 있거나 같은 회사의 다른 제품이 있으면 undefined: 사라졌다고도 남았다고도 하지 않는다. */
-export function rankIn(a: Answer | undefined, brand: Brand): number | null | undefined {
+function rankIn(a: Answer | undefined, brand: Brand): number | null | undefined {
   if (!listed(a)) return undefined;
   const names = [brand.name, ...(brand.aliases ?? [])];
   const keys = new Set(names.map(squash));
@@ -48,11 +48,9 @@ export function rankIn(a: Answer | undefined, brand: Brand): number | null | und
   return mentions(a!.text, names) || a!.brands.some((b) => sameMaker(names, [b.name])) ? undefined : null;
 }
 
-export const toRank = (r: number | null | undefined): Rank => (r === undefined ? "unsure" : r);
+const toRank = (r: number | null | undefined): Rank => (r === undefined ? "unsure" : r);
 
-const othersIn = (answers: Answer[], ai: string, brand: Brand) => answers.filter((a) => a.ai !== ai && typeof rankIn(a, brand) === "number").length;
-
-export const major = (v: string) => v.split(".")[0];
+const major = (v: string) => v.split(".")[0];
 
 /** 오래된 주부터 넣는다. 마지막 두 주를 견준다. */
 export function deriveAutopsies(snapshots: WeekSnapshot[], entities: EntityInfo[] = []): AutopsyFile {
@@ -61,7 +59,6 @@ export function deriveAutopsies(snapshots: WeekSnapshot[], entities: EntityInfo[
   const info = new Map(entities.map((e) => [e.id, e]));
   const weeks = snapshots.map((s) => s.week);
   let questions = 0, answers = 0, topSpots = 0, vanished = 0, steadySpots = 0, steadyVanished = 0, gone = 0, back = 0;
-  const comeback: Comeback = [{ gone: 0, back: 0 }, { gone: 0, back: 0 }, { gone: 0, back: 0 }];
   const measured = new Set<string>();
   const all: AutopsyDetail[] = [];
 
@@ -80,9 +77,6 @@ export function deriveAutopsies(snapshots: WeekSnapshot[], entities: EntityInfo[
       if (again === undefined) continue;
       gone++;
       if (again !== null) back++;
-      const past = comeback[Math.min(othersIn(last.answers, first.ai, brand), 2)];
-      past.gone++;
-      if (again !== null) past.back++;
     }
 
     for (const prev of last.answers) {
@@ -118,8 +112,8 @@ export function deriveAutopsies(snapshots: WeekSnapshot[], entities: EntityInfo[
           brand: b.name, brandSlug: b.slug, topicId: topic.slug, question: topic.text,
           category: topic.category, categoryKey: topic.category, ai: prev.ai, eventType,
           prevWeek: before.week, currWeek: now.week, prevRank: b.rank, currRank: at,
-          ...(taker && !ours ? { rival: rivalOf(taker, curr!, info.get(taker.id)?.aliases ?? []) } : {}),
-          steady, lostBy: 1, others: othersIn(topic.answers, prev.ai, brand),
+          ...(taker && !ours ? { replacedBy: taker.name } : {}),
+          steady, lostBy: 1,
           prevExcerpt: excerpt(prev.text, names),
           currExcerpt: excerpt(curr!.text, at !== null ? names : taker ? [taker.name] : []),
           weeks,
@@ -141,14 +135,11 @@ export function deriveAutopsies(snapshots: WeekSnapshot[], entities: EntityInfo[
   }
 
   return {
-    summary: { prevWeek: before.week, currWeek: now.week, questions, answers, topSpots, vanished, steadySpots, steadyVanished, found: all.length, gone, back, comeback },
+    summary: { prevWeek: before.week, currWeek: now.week, questions, answers, topSpots, vanished, steadySpots, steadyVanished, found: all.length, gone, back },
     cases: pick(all.sort(bySeverity)),
     measured: [...measured].sort(),
   };
 }
-
-const rivalOf = (b: Answer["brands"][number], a: Answer, aliases: string[]): Rival =>
-  ({ name: b.name, slug: b.slug, aliases, excerpt: excerpt(a.text, [b.name, ...aliases], 200, a.brands.filter((x) => x.id !== b.id).map((x) => x.name)) });
 
 /** 지난 사건의 브랜드를 가장 새 주의 같은 질문, 같은 AI의 답에서 다시 찾는다. */
 export function laterOf(c: AutopsyDetail, newest: WeekSnapshot, entities: EntityInfo[] = []): Later | undefined {

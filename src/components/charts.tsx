@@ -48,7 +48,7 @@ export function MarketGapChart({ data }: { data: { title: string; KR: number; US
             <Tooltip {...tooltip} cursor={{ fill: "#12161b" }} formatter={(v) => `${v}%`} />
             {(["KR", "US", "JP"] as const).map((m) => (
               <Bar key={m} dataKey={m} name={MARKET[m].name} fill={MARKET[m].color} radius={[0, 4, 4, 0]} isAnimationActive={false}>
-                <LabelList dataKey={m} position="right" fill="#a3afbd" fontSize={13} formatter={(v) => `${v}%`} />
+                <LabelList dataKey={m} position="right" fill="#a3afbd" fontSize={12} formatter={(v) => `${v}%`} />
               </Bar>
             ))}
           </BarChart>

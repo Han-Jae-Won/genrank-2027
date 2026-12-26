@@ -34,7 +34,7 @@ export function Share({ id, title }: { id: string; title: string }) {
   }
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <button type="button" onClick={card} className="tap rounded-md border border-line px-5 font-semibold hover:bg-tray">부검 기록 카드 공유</button>
+      <button type="button" onClick={card} className="tap rounded-md bg-probe px-5 font-semibold text-ground">부검 기록 카드 공유</button>
       <button type="button" onClick={copy} className="tap rounded-md border border-line px-5 font-semibold hover:bg-tray">링크 복사</button>
       <span role="status" className="text-sm text-sub">{note}</span>
     </div>
